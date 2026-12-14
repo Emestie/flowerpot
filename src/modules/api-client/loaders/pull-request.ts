@@ -56,7 +56,7 @@ export function createPullRequestLoaders(params: IApiClientParams, loader: Loade
             const threads = threadsResult.value.filter((x) => !x.isDeleted);
 
             const allWithStatus = threads.filter((th) => !!th.status).length;
-            const allResolved = threads.filter((th) => th.status === "fixed" || th.status === "closed").length;
+            const allResolved = threads.filter((th) => isResolvedThreadStatus(th.status)).length;
 
             return { resolved: allResolved, total: allWithStatus };
         },
@@ -85,4 +85,15 @@ export function createPullRequestLoaders(params: IApiClientParams, loader: Loade
             return stats;
         },
     };
+}
+
+/**
+ * Azure DevOps closes a comment thread with any of these statuses, so all of them count as resolved.
+ * `active` and `pending` are the ones that still wait for an answer and stay unresolved.
+ */
+const RESOLVED_THREAD_STATUSES = ["fixed", "wontfix", "closed", "bydesign"];
+
+/** The API sends the thread status enum as camelCase (`wontFix`), compare case-insensitively. */
+function isResolvedThreadStatus(status: string | undefined): boolean {
+    return !!status && RESOLVED_THREAD_STATUSES.includes(status.toLowerCase());
 }
