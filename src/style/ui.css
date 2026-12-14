@@ -442,6 +442,8 @@ td.workItemKeyword {
 .wi-children {
     margin-right: 4px;
     white-space: nowrap;
+    /*a step smaller than the branch and pull request markers, icon included*/
+    font-size: 0.8em;
 }
 
 .wi-children-green {

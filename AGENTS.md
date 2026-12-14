@@ -131,12 +131,13 @@ Covered by `src/__tests__/pr-indicator.test.ts` and `src/__tests__/pr-indicator-
 
 ## Work Item Children Counter (FL-72)
 
-A work item with children shows a compact list icon with `3/5`: closed children out of all children. An item without children, or whose children are all in the `Removed` category, shows nothing.
+A work item with children shows a small hierarchy (sitemap) icon with `3/5`: closed children out of all children. An item without children, or whose children are all in the `Removed` category, shows nothing.
 
 Rules that matter:
 
 - **The indicators are a flex row inside the title cell, not a column of their own.** `.wi-title-row` holds `.wi-title-body` (`flex: 1; min-width: 0`) and `.wi-row-indicators` (`flex: none`), so the badges sit at the right edge just before the status and are centred against a title of any number of lines. `.wi-row-indicators:empty` is `display: none`, so a row without badges gives that width back to the title. A real `<td>` cannot do that: a column reserves its widest badge in every row, and empty indicator cells took the width from the title. The order inside the block is branch → pull request → children. On a card all three sit in `.wi-card-actions`, before the status.
 - **Two colours only, like the PR comments counter.** The counter keeps the text colour while anything is open and turns green (`wi-children-green`, the same palette entry as `pr-comments-green`: `#689473`, `rgb(146, 199, 146)` in dark, `#93a56b` in Shire, `#879a39` in Flexoki) when every child is closed.
+- **The counter is a step smaller than the markers** (`font-size: 0.8em` on `.wi-children`, so the icon shrinks with the numbers), while the branch and pull request markers keep the row font.
 - **The child ids come for free.** The parent response is already expanded with relations for the PR marker, so `parseChildIds` only reads `System.LinkTypes.Hierarchy-Forward` links; `System.LinkTypes.Hierarchy-Reverse` (the parent), `Related` links and duplicates are skipped.
 - **The counter is about the state of children, which the parent does not carry.** `workItem.getChildren` asks `workitemsbatch` for `System.State`, `System.WorkItemType`, `System.Title` and `System.TeamProject` only: no relations, roughly 300 bytes per child (measured: 91 children = 27 KB, 45 children = 13 KB). Blocks without children cost nothing.
 - **Closed is a state *category*, not a name.** `Resolved` and `Completed` count as closed, `Removed` is not counted at all, `Proposed`/`InProgress` stay open. This server renames states freely (`Ready for Review`, `Paused`, and `False Positive`/`Ignored` which are `Removed` ones), so a name list would be wrong; the categories come from `_apis/wit/workItemTypes/{type}` of the child, cached per href for the session.

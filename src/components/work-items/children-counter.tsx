@@ -72,7 +72,7 @@ export function WorkItemChildrenCounter(props: IProps) {
     //would not show its links anyway, so a click goes through to the row and clears its unread mark
     return (
         <span className={done ? "wi-children wi-children-green" : "wi-children"} title={title}>
-            <Icon name="list ul" />
+            <Icon name="sitemap" />
             {summary.resolved}/{summary.total}
         </span>
     );
