@@ -721,6 +721,27 @@ a.url-link {
     margin-bottom: 0;
 }
 
+/* The header is one row of two parts: the caption on the left and the actions/filters on the
+   right. The parts wrap onto separate lines when they cannot share one, and the right part
+   wraps its own buttons inside whatever width it was given (a query with 15 type and status
+   filters used to be wider than the header and simply overflowed it). */
+.collapsible-header .dynamic-flex-wrap {
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 8px;
+}
+
+.collapsible-header-main {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.collapsible-header-side {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-left: auto;
+}
+
 .collapsible-subcaption {
     color: gray;
 }
@@ -940,15 +961,20 @@ a.url-link {
 .right-block-pr {
     display: flex;
     flex-direction: row-reverse;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 6px;
+    row-gap: 4px;
 }
 
 .right-block-wi {
     display: flex;
     flex-direction: row-reverse;
-    align-items: flex-end;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
     gap: 6px;
+    row-gap: 4px;
 }
 
 .pr-refresh-link {
@@ -1223,14 +1249,6 @@ nav {
 /* ── Media queries ── */
 
 @media (max-width: 790px) {
-    .dynamic-flex-wrap {
-        flex-wrap: wrap;
-    }
-
-    .collapsible-header .dynamic-flex-wrap {
-        row-gap: 8px;
-    }
-
     .collapsible-header {
         margin-bottom: 8px;
     }
