@@ -26,7 +26,7 @@ export function WhatsNewBanner() {
             <VersionPlantArt className="whatsnew-plant-art" />
             <div className="whatsnew-body">
                 {s("justUpdatedMessage1")} <i>{Version.number}</i>
-                {plant ? <> · {plant.name}</> : null}.
+                {plant ? <> · {plant.name}</> : null} <span className="whatsnew-build-time">({Version.buildTime})</span>.
             </div>
             <span className="whatsnew-buttons">
                 <Button compact onClick={showNotes}>

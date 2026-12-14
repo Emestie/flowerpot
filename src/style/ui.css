@@ -803,6 +803,13 @@ a.url-link {
     line-height: 1.35;
 }
 
+/* the build timestamp the banner showed before 1.0.0, kept quieter than the version */
+.whatsnew-build-time {
+    font-size: 0.85em;
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
 .whatsnew-plant-art {
     flex: 0 0 auto;
     width: 200px;
