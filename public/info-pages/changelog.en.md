@@ -1,3 +1,7 @@
+## 1.0.2
+
+- fixed the resolved comments counter of pull requests: threads closed as "Won't Fix" or "By Design" now count as resolved
+
 ## 1.0.1
 
 - fixed the "exceeded the quota" error in the pull requests block of the web version: notification snapshots now keep only the fields needed to detect changes, so they no longer fill up the browser's local storage
