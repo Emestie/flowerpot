@@ -316,6 +316,9 @@ const en = {
     wiChildrenHint: "Child work items",
     wiChildrenMore: "and {count} more",
 
+    wiTreeCollapseHint: "Collapse the sub-items",
+    wiTreeExpandHint: "Expand the sub-items",
+
     showPublicQueries: "Show shared queries",
 
     addQueryByUrl: "Add by URL",

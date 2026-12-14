@@ -318,6 +318,9 @@ const ru: LocalizedStrings = {
     wiChildrenHint: "Дочерние рабочие элементы",
     wiChildrenMore: "и еще {count}",
 
+    wiTreeCollapseHint: "Свернуть дочерние элементы",
+    wiTreeExpandHint: "Развернуть дочерние элементы",
+
     showPublicQueries: "Показывать общие запросы",
 
     addQueryByUrl: "Добавить по URL",

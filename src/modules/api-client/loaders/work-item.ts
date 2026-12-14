@@ -15,7 +15,16 @@ import { createWorkItemTypeLoaders } from "./work-item-type";
 import Differences from "../../../helpers/Differences";
 import Lists from "../../../helpers/Lists";
 import QueryHelper from "../../../helpers/Query";
+import { mapWithConcurrency } from "../../../helpers/concurrency";
+import { initialExpandedIds, parseHierarchy, visibleHierarchyNodes } from "../../../helpers/work-item-tree";
+import { hierarchyKey, useDataStore, type IQueryHierarchy } from "../../../zustand/data";
 import { useSettingsStore } from "../../../zustand/settings";
+
+/**
+ * The batch requests that fill one block, in flight at once. Chromium opens a connection per
+ * request, and a burst of them makes this TFS answer with `ERR_HTTP_1_1_REQUIRED`.
+ */
+const BATCH_CONCURRENCY = 4;
 
 export function createWorkItemLoaders(
     params: IApiClientParams,
@@ -23,7 +32,9 @@ export function createWorkItemLoaders(
     workItemTypeLoaders: ReturnType<typeof createWorkItemTypeLoaders>
 ) {
     return {
-        async getByQuery(query: Query): Promise<{ workItems: WorkItem[]; hiddenCount: number }> {
+        async getByQuery(
+            query: Query
+        ): Promise<{ workItems: WorkItem[]; hiddenCount: number; hierarchy?: IQueryHierarchy }> {
             const queryResult = query.queryId.startsWith("___permawatch")
                 ? null
                 : await loader<IQueryResult>(
@@ -45,6 +56,12 @@ export function createWorkItemLoaders(
                 throw new Error(queryResult.message);
             }
 
+            //a hierarchical query returns its items nested: only the levels that are open are
+            //worth loading, the rest waits for the user to unfold it
+            if (queryResult?.queryResultType === "workItemLink") {
+                return this.getHierarchyByQuery(query, queryResult);
+            }
+
             const workItemsShort = getWorkItemsByQueryType(queryResult, query);
 
             const workItemsAll = await this.getList(workItemsShort, query);
@@ -58,6 +75,42 @@ export function createWorkItemLoaders(
             Differences.put(query, workItemsFiltered);
 
             return { workItems: workItemsFiltered, hiddenCount };
+        },
+        /**
+         * Loads the items of a hierarchical query: the whole tree comes from its links, but only
+         * the roots and the levels the user unfolded are fetched, one `workitemsbatch` chunk each.
+         */
+        async getHierarchyByQuery(
+            query: Query,
+            queryResult: IQueryResult
+        ): Promise<{ workItems: WorkItem[]; hiddenCount: number; hierarchy: IQueryHierarchy }> {
+            const nodes = parseHierarchy(queryResult.workItemRelations);
+
+            const stored = useDataStore.getState().hierarchies[hierarchyKey(query)];
+            const expanded = new Set(stored ? stored.expanded : initialExpandedIds(nodes));
+            const visible = visibleHierarchyNodes(nodes, expanded);
+
+            const workItemsAll = await this.getList(
+                visible.map((node) => ({
+                    id: node.id,
+                    collection: query.collectionName,
+                    depth: node.depth,
+                    parentId: node.parentId,
+                    hasChildren: node.hasChildren,
+                })),
+                query
+            );
+
+            const workItemsFiltered = workItemsAll.filter((x) => x !== null).filter((x) => x?._list !== "hidden");
+            const hiddenCount = workItemsAll.filter((x) => x?._list === "hidden").length;
+
+            Differences.put(query, workItemsFiltered);
+
+            return {
+                workItems: workItemsFiltered,
+                hiddenCount,
+                hierarchy: { nodes, expanded: [...expanded] },
+            };
         },
         async getOne({ id, collection }: IWorkItemShort, query: Query): Promise<WorkItem | null> {
             const workItemResponse = await loader<IResponseWorkItem>(
@@ -91,36 +144,39 @@ export function createWorkItemLoaders(
             updated.prRefs = workItem.prRefs;
             updated.branchRefs = workItem.branchRefs;
             updated.childIds = workItem.childIds;
+            //and the row would lose its place in a hierarchical block
+            updated.depth = workItem.depth;
+            updated.parentId = workItem.parentId;
+            updated.hasChildren = workItem.hasChildren;
 
             return updated;
         },
         async getList(list: IWorkItemShort[], query: Query): Promise<WorkItem[]> {
             const collections = list.map((x) => x.collection).filter((i, v, a) => a.indexOf(i) === v);
 
-            const workItemResponses = await Promise.all(
-                collections.flatMap((collection) => {
-                    const ids = list.filter((l) => l.collection === collection).map((l) => l.id);
-                    const chunkedIds: number[][] = [];
-                    for (let i = 0; i < ids.length; i += 200) {
-                        chunkedIds.push(ids.slice(i, i + 200));
-                    }
+            const batches = collections.flatMap((collection) => {
+                const ids = list.filter((l) => l.collection === collection).map((l) => l.id);
+                const chunkedIds: number[][] = [];
+                for (let i = 0; i < ids.length; i += 200) {
+                    chunkedIds.push(ids.slice(i, i + 200));
+                }
 
-                    return chunkedIds.map((ids) => {
-                        return loader<IValue<IResponseWorkItem[]>>(
-                            collection + "/_apis/wit/workitemsbatch?api-version=5.1",
-                            {
-                                method: "POST",
-                                body: JSON.stringify({
-                                    ids,
-                                    //relations carry the attached pull requests (`vstfs:///Git/PullRequestId/...`)
-                                    $expand: "all",
-                                }),
-                            }
-                        ).then((resp) => {
-                            if (resp?.message) throw new Error(resp.message);
-                            return resp;
-                        });
-                    });
+                return chunkedIds.map((ids) => ({ collection, ids }));
+            });
+
+            //a query of a big project is a hundred-odd batches: a few at a time, not all at
+            //once, or the host answers part of the burst with ERR_HTTP_1_1_REQUIRED
+            const workItemResponses = await mapWithConcurrency(batches, BATCH_CONCURRENCY, ({ collection, ids }) =>
+                loader<IValue<IResponseWorkItem[]>>(collection + "/_apis/wit/workitemsbatch?api-version=5.1", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        ids,
+                        //relations carry the attached pull requests (`vstfs:///Git/PullRequestId/...`)
+                        $expand: "all",
+                    }),
+                }).then((resp) => {
+                    if (resp?.message) throw new Error(resp.message);
+                    return resp;
                 })
             );
 
@@ -128,7 +184,35 @@ export function createWorkItemLoaders(
 
             const workItemTypes = await Promise.all(allResponses.map((wir) => workItemTypeLoaders.getTypeInfo(wir)));
 
-            return allResponses.map((wir, index) => new WorkItem(wir, query, workItemTypes[index]));
+            //the tree position comes from the query result, which the batch responses know nothing about
+            const hierarchy = new Map<number, IWorkItemShort>();
+            for (const short of list) {
+                if (short.depth === undefined || hierarchy.has(short.id)) continue;
+                hierarchy.set(short.id, short);
+            }
+
+            const items = allResponses.map((wir, index) => {
+                const item = new WorkItem(wir, query, workItemTypes[index]);
+                const node = hierarchy.get(item.id);
+                if (node) {
+                    item.depth = node.depth ?? 0;
+                    item.parentId = node.parentId ?? null;
+                    item.hasChildren = !!node.hasChildren;
+                }
+                return item;
+            });
+
+            //keep the order of the query: a hierarchical block reads top to bottom, and a flat
+            //one is sorted by the block itself, while the batch does not promise any order
+            const positions = new Map<number, number>();
+            list.forEach((short, index) => {
+                if (!positions.has(short.id)) positions.set(short.id, index);
+            });
+
+            return items.sort(
+                (a, b) =>
+                    (positions.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (positions.get(b.id) ?? Number.MAX_SAFE_INTEGER)
+            );
         },
         /**
          * Reads the state of the children of the work items of a block.
@@ -145,19 +229,14 @@ export function createWorkItemLoaders(
                 chunks.push(unique.slice(i, i + 200));
             }
 
-            const responses = await Promise.all(
-                chunks.map((chunk) =>
-                    loader<IValue<IResponseWorkItemChild[]>>(
-                        collectionName + "/_apis/wit/workitemsbatch?api-version=5.1",
-                        {
-                            method: "POST",
-                            body: JSON.stringify({ ids: chunk, fields: CHILD_FIELDS }),
-                        }
-                    ).then((resp) => {
-                        if (resp?.message && resp.errorCode !== undefined) throw new Error(resp.message);
-                        return resp;
-                    })
-                )
+            const responses = await mapWithConcurrency(chunks, BATCH_CONCURRENCY, (chunk) =>
+                loader<IValue<IResponseWorkItemChild[]>>(collectionName + "/_apis/wit/workitemsbatch?api-version=5.1", {
+                    method: "POST",
+                    body: JSON.stringify({ ids: chunk, fields: CHILD_FIELDS }),
+                }).then((resp) => {
+                    if (resp?.message && resp.errorCode !== undefined) throw new Error(resp.message);
+                    return resp;
+                })
             );
 
             return responses

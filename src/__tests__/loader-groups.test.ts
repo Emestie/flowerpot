@@ -481,6 +481,126 @@ describe("work-item loaders", () => {
         expect(updated.childIds).toEqual([7, 8]);
     });
 
+    it("rebuilds a tree query as a nesting of items in query order", async () => {
+        const treeResult = {
+            queryType: "tree",
+            queryResultType: "workItemLink",
+            workItems: [],
+            workItemRelations: [
+                { rel: null, source: null, target: { id: 1 } },
+                { rel: "System.LinkTypes.Hierarchy-Forward", source: { id: 1 }, target: { id: 2 } },
+                { rel: "System.LinkTypes.Hierarchy-Forward", source: { id: 2 }, target: { id: 3 } },
+                { rel: null, source: null, target: { id: 4 } },
+            ],
+        };
+
+        //the batch does not promise to answer in the order it was asked
+        const { loader } = fakeLoader((url) =>
+            url.includes("_apis/wit/wiql/") ? treeResult : workItemsBatch([4, 3, 1, 2])
+        );
+        const query = makeQuery("acc1", "Collection2020", { queryId: "q-tree-1" });
+
+        const { workItems, hierarchy } = await createWorkItemLoaders(
+            makeParams(() => ON_PREM_URL),
+            loader,
+            createWorkItemTypeLoaders(loader)
+        ).getByQuery(query);
+
+        expect(workItems.map((wi) => wi.id)).toEqual([1, 2, 3, 4]);
+        expect(workItems.map((wi) => wi.depth)).toEqual([0, 1, 2, 0]);
+        expect(workItems.map((wi) => wi.parentId)).toEqual([null, 1, 2, null]);
+        expect(workItems.map((wi) => wi.hasChildren)).toEqual([true, true, false, false]);
+        //a tree this small fits into the first screen: every level below is open
+        expect(hierarchy?.nodes).toHaveLength(4);
+        expect(hierarchy?.expanded).toEqual([1, 2]);
+    });
+
+    it("loads only the first screen of a tree that is too big, not all of it", async () => {
+        //301 roots alone are over the budget, so no level may be opened on its own
+        const roots = Array.from({ length: 301 }, (_, index) => index + 1);
+        const treeResult = {
+            queryType: "tree",
+            queryResultType: "workItemLink",
+            workItems: [],
+            workItemRelations: [
+                ...roots.map((id) => ({ rel: null, source: null, target: { id } })),
+                ...roots.map((id, index) => ({
+                    rel: "System.LinkTypes.Hierarchy-Forward",
+                    source: { id },
+                    target: { id: 1000 + index },
+                })),
+            ],
+        };
+
+        const requested: number[][] = [];
+        const { loader } = fakeLoader((url, options) => {
+            if (url.includes("_apis/wit/wiql/")) return treeResult;
+
+            const ids = JSON.parse(options.body).ids as number[];
+            requested.push(ids);
+            return workItemsBatch(ids);
+        });
+        const query = makeQuery("acc1", "Collection2020", { queryId: "q-tree-big" });
+
+        const { workItems, hierarchy } = await createWorkItemLoaders(
+            makeParams(() => ON_PREM_URL),
+            loader,
+            createWorkItemTypeLoaders(loader)
+        ).getByQuery(query);
+
+        //only the roots are fetched: the children wait for their level to be opened
+        expect(workItems.map((wi) => wi.id)).toEqual(roots);
+        expect(requested.flat()).toEqual(roots);
+        expect(hierarchy?.nodes).toHaveLength(602);
+        expect(hierarchy?.expanded).toEqual([]);
+    });
+
+    it("keeps the batches of a big query to a few requests at a time", async () => {
+        const ids = Array.from({ length: 1000 }, (_, index) => index + 1);
+        let inFlight = 0;
+        let maxInFlight = 0;
+
+        const { loader } = fakeLoader(async (url, options) => {
+            if (url.includes("_apis/wit/wiql/")) return { queryType: "flat", workItems: ids.map((id) => ({ id })) };
+
+            inFlight++;
+            maxInFlight = Math.max(maxInFlight, inFlight);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            inFlight--;
+
+            return workItemsBatch(JSON.parse(options.body).ids);
+        });
+        const query = makeQuery("acc1", "Collection2020", { queryId: "q-big-1" });
+
+        const { workItems } = await createWorkItemLoaders(
+            makeParams(() => ON_PREM_URL),
+            loader,
+            createWorkItemTypeLoaders(loader)
+        ).getByQuery(query);
+
+        //1000 ids are five batches of 200: they load at once in a small pool, not as a burst
+        expect(workItems).toHaveLength(1000);
+        expect(workItems[0].id).toBe(1);
+        expect(workItems[999].id).toBe(1000);
+        expect(maxInFlight).toBeGreaterThan(1);
+        expect(maxInFlight).toBeLessThanOrEqual(4);
+    });
+
+    it("leaves the position of a flat item at the top level", async () => {
+        const { loader } = fakeLoader((url) =>
+            url.includes("_apis/wit/wiql/") ? { queryType: "flat", workItems: [{ id: 1 }] } : workItemsBatch([1])
+        );
+        const query = makeQuery("acc1", "Collection2020", { queryId: "q-flat-2" });
+
+        const { workItems } = await createWorkItemLoaders(
+            makeParams(() => ON_PREM_URL),
+            loader,
+            createWorkItemTypeLoaders(loader)
+        ).getByQuery(query);
+
+        expect(workItems[0]).toMatchObject({ depth: 0, parentId: null, hasChildren: false });
+    });
+
     it("reads the children with a few fields instead of whole work items", async () => {
         const { loader, urls, inits } = fakeLoader(() => ({
             value: [

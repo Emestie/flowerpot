@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import PullRequestStates, {
     aggregatePullRequestStates,
     stateOfPullRequest,
@@ -6,7 +6,8 @@ import PullRequestStates, {
 } from "../helpers/PullRequestStates";
 import { parsePullRequestRefs } from "../models/work-item";
 import { PullRequest } from "../models/pull-request";
-import { resetStores } from "./test-utils";
+import { useSettingsStore } from "../zustand/settings";
+import { CLOUD_URL, makeAccount, makeJsonResponse, resetStores } from "./test-utils";
 
 const PROJECT = "b51b8305-d1a4-4217-8352-bc63b41b0096";
 const REPO = "fdae3d18-1dbd-4458-89a8-89aff56fb751";
@@ -18,6 +19,36 @@ function artifactLink(url: string) {
 afterEach(() => {
     PullRequestStates.reset();
     resetStores();
+    vi.unstubAllGlobals();
+});
+
+describe("PullRequestStates.ensure", () => {
+    it("drains a big block a few requests at a time", async () => {
+        useSettingsStore.getState().setAccounts([makeAccount(CLOUD_URL, "acc1")]);
+
+        let inFlight = 0;
+        let maxInFlight = 0;
+
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => {
+                inFlight++;
+                maxInFlight = Math.max(maxInFlight, inFlight);
+                await new Promise((resolve) => setTimeout(resolve, 5));
+                inFlight--;
+                //a body the model cannot read is fine here: the queue only has to drain
+                return makeJsonResponse({ status: "completed", reviewers: [] });
+            })
+        );
+
+        const refs = Array.from({ length: 10 }, (_, index) => ({ projectId: PROJECT, repoId: REPO, prId: index + 1 }));
+        PullRequestStates.ensure("acc1", "Collection2020", refs);
+
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        expect(maxInFlight).toBeGreaterThan(1);
+        expect(maxInFlight).toBeLessThanOrEqual(4);
+    });
 });
 
 describe("parsePullRequestRefs", () => {

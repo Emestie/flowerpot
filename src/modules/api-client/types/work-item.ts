@@ -67,6 +67,10 @@ export interface IResponseWorkItem {
 export interface IWorkItemShort {
     id: number;
     collection: string;
+    /** Position in a hierarchical query; `undefined` for the items of a flat one. */
+    depth?: number;
+    parentId?: number | null;
+    hasChildren?: boolean;
 }
 
 /**
@@ -95,6 +99,9 @@ export interface IResponseWorkItemChild {
 
 /** The link type Azure DevOps uses for the direct children of a work item. */
 export const CHILD_LINK_TYPE = "System.LinkTypes.Hierarchy-Forward";
+
+/** The link type Azure DevOps uses for the parent of a work item. */
+export const PARENT_LINK_TYPE = "System.LinkTypes.Hierarchy-Reverse";
 
 /**
  * The only fields the children counter needs; keeps one child at roughly 300 bytes.

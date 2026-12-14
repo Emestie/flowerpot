@@ -14,6 +14,7 @@ export function useQueryLoader(query: Query) {
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const refreshRate = useSettingsStore((state) => state.refreshRate);
     const setWorkItemsForQuery = useDataStore((state) => state.setWorkItemsForQuery);
+    const setHierarchy = useDataStore((state) => state.setHierarchy);
     const [hiddenCount, setHiddenCount] = useState(0);
 
     //the permawatch block is built from a settings list, not from a service query,
@@ -34,7 +35,7 @@ export function useQueryLoader(query: Query) {
         let loadedWorkItems: WorkItem[] | undefined;
 
         try {
-            const { workItems, hiddenCount } = await getApi(query.accountId).workItem.getByQuery(query);
+            const { workItems, hiddenCount, hierarchy } = await getApi(query.accountId).workItem.getByQuery(query);
             if (loadId !== loadIdRef.current) return;
 
             loadedWorkItems = workItems;
@@ -42,6 +43,7 @@ export function useQueryLoader(query: Query) {
             QueryHelper.toggleBoolean(query, "empty", !workItems.length);
 
             setWorkItemsForQuery(query, workItems);
+            if (hierarchy) setHierarchy(query, hierarchy);
             setHiddenCount(hiddenCount);
 
             setErrorMessage(null);

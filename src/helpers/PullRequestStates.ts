@@ -31,6 +31,13 @@ const ACTIVE_TTL_MS = 5 * 60 * 1000;
 /** A failed request is retried no more often than this. */
 const FAILED_RETRY_MS = 60 * 1000;
 
+/**
+ * How many pull request states may be in flight at once. A block of a big project asks for
+ * one request per attached request, and a thousand of them at once makes Chromium fail the
+ * whole batch with a network error of its own; the queue drains a few at a time.
+ */
+const MAX_REQUESTS_IN_FLIGHT = 4;
+
 /** Azure DevOps "rejected" vote; -5 ("waiting for author") keeps the request active. */
 const REJECTED_VOTE = -10;
 
@@ -72,6 +79,8 @@ export default class PullRequestStates {
     private static loading = new Set<string>();
     private static failedAt = new Map<string, number>();
     private static listeners = new Set<() => void>();
+    private static queue: { accountId: string; collectionName: string; ref: IPullRequestRef; key: string }[] = [];
+    private static inFlight = 0;
 
     public static subscribe = (listener: () => void): (() => void) => {
         PullRequestStates.listeners.add(listener);
@@ -86,6 +95,8 @@ export default class PullRequestStates {
         PullRequestStates.loading.clear();
         PullRequestStates.failedAt.clear();
         PullRequestStates.listeners.clear();
+        PullRequestStates.queue = [];
+        PullRequestStates.inFlight = 0;
     }
 
     public static key(accountId: string, ref: IPullRequestRef): string {
@@ -137,6 +148,7 @@ export default class PullRequestStates {
     /** Resolves the refs that are unknown, stale or not terminal yet. Never throws, never waits. */
     public static ensure(accountId: string, collectionName: string, refs: IPullRequestRef[]) {
         const now = Date.now();
+        let queued = false;
 
         for (const ref of refs) {
             const key = PullRequestStates.key(accountId, ref);
@@ -153,9 +165,25 @@ export default class PullRequestStates {
             if (failed !== undefined && now - failed < FAILED_RETRY_MS) continue;
 
             PullRequestStates.loading.add(key);
+            PullRequestStates.queue.push({ accountId, collectionName, ref, key });
+            queued = true;
+        }
 
-            PullRequestStates.load(accountId, collectionName, ref, key).finally(() => {
-                PullRequestStates.loading.delete(key);
+        if (queued) PullRequestStates.pump();
+    }
+
+    /** Starts the queued requests until the pool is full; every finished one starts the next. */
+    private static pump() {
+        while (PullRequestStates.inFlight < MAX_REQUESTS_IN_FLIGHT && PullRequestStates.queue.length) {
+            const job = PullRequestStates.queue.shift();
+            if (!job) break;
+
+            PullRequestStates.inFlight++;
+
+            PullRequestStates.load(job.accountId, job.collectionName, job.ref, job.key).finally(() => {
+                PullRequestStates.loading.delete(job.key);
+                PullRequestStates.inFlight--;
+                PullRequestStates.pump();
             });
         }
     }

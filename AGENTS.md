@@ -165,6 +165,28 @@ Rules that matter:
 
 Covered by `src/__tests__/branch-indicator.test.tsx`.
 
+## Hierarchical Queries (FL-17)
+
+A `tree` query (`queryType: "tree"`, `queryResultType: "workItemLink"`) returns its items **nested**, and the app shows them that way: a row is indented by its depth and opens its children in place. Flat queries are untouched.
+
+The items of such a query are **loaded level by level**, because the query itself is only cheap on paper: "All - Tree" of EOSPlatform is 23 000 items, and pulling them was 116 `workitemsbatch` POSTs of 200 items each with relations, which the TFS of this company answered with `ERR_HTTP_1_1_REQUIRED` after a while.
+
+Rules that matter:
+
+- **The tree comes from the links, not from the items.** Such a query answers with `workItemRelations` only: `parseHierarchy` rebuilds the nesting from `System.LinkTypes.Hierarchy-Forward` (a `Hierarchy-Reverse` link is the same edge read backwards), the roots are the links with a null `source`, and the server sends them `parentFirst`. A link type that does not nest anything (`Related`) is skipped, a duplicate link is counted once, and an item whose links form a cycle (no root at all) is shown as a root instead of disappearing. The links of a 23 000 item tree are one 5.7 MB response, which parses in ~20 ms.
+- **Only the open levels are fetched.** `initialExpandedIds` opens the levels that fit into `INITIAL_TREE_LEVELS` (3) and `INITIAL_TREE_ITEMS` (300), so a small tree looks exactly like it did before it was lazy, while a big one starts with its 340 roots; every deeper level is one `workitemsbatch` per 200 children, asked for when the row is opened. A closed level costs nothing but its ids in the tree.
+- **The open state is shared by the block and the loader.** It lives in `useDataStore.hierarchies[accountId|queryId]` (`{ nodes, expanded }`) together with the whole tree, so a refresh re-fetches the roots and the children of every open node instead of dropping the user's expansions, and the block renders from the tree rather than from the loaded items. Expanding fetches the direct children from the tree, marks the level as loading (the control turns into a spinner) and merges them into `workItems`; a failed fetch closes the level again and shows the message in the block, so the click can be repeated.
+- **A hierarchical row no longer shows the children counter**: the tree *is* the children, and the counter would fetch their states a second time.
+- **The header counter says `loaded / all`** (e.g. `340 / 23145`) whenever the block holds a slice of its tree, instead of passing the loaded items off as the whole query.
+- **A big block must not fire its requests at once.** `getList` and `getChildren` pull their batches through `mapWithConcurrency` (4 at a time), `PullRequestStates.ensure` queues its per-request lookups the same way, and `createLoader` retries a request whose connection failed (Chromium does not retry a POST with a body after `ERR_HTTP_1_1_REQUIRED`). Without the pools, one 23 000 item block made Chromium fail a few thousand requests with `ERR_INSUFFICIENT_RESOURCES`; with them the same block loads with no errors.
+- **The hierarchical table is its own component.** `WorkItemsTree` renders `TreeWorkItemRow` / `TreeWorkItemCard`; the flat `WorkItemRow` / `WorkItemCard` know nothing about nesting. What the two share is extracted, so they cannot drift apart: `WorkItemCells` (the five cells) with `workItemRowClass` (the list colour border), `WorkItemCardContent`, `useWorkItemRow` (context menu + the click that clears the unread mark) and `WorkItemTreeToggle`.
+- **The loader stamps the position onto each item** (`depth`, `parentId`, `hasChildren`) and orders the items by the query, because `workitemsbatch` does not promise to answer in the order it was asked. `updateState` copies the three fields, the PATCH response has no relations, and the block replaces an updated item **in place**: `filter` + `push` would move the row to the end of the block and out of its subtree.
+- **The indent sits inside the id cell**, in front of the id and the open/close control, 16 px per level (`TREE_INDENT_PX`). A leading cell of its own does not work: a table column is as wide for every row, so the extra cell widened the first column for all rows and the ids stayed in one line. A leaf keeps an empty slot of the same width, so the ids of one depth line up. On a card there are no cells, so the card itself moves right and the control joins its header.
+- **Sort patterns do not apply to a hierarchical block.** Any of them would put a child above its parent; the block keeps the order of the query instead.
+- **Filtering still drops single items** (types, statuses, hidden items, highlights), and the depth of a row counts only its **visible** ancestors, so a child of a filtered-out parent moves up instead of being indented under nothing. A node whose level is closed is folded in `buildTreeRows`, and the loaded children stay in the store until the next refresh.
+
+Covered by `src/__tests__/hierarchical-query.test.ts` (tree builder, level budget, visible nodes), `src/__tests__/hierarchical-block.test.tsx` (nesting, opening a level loads it, loading and error states, order), `src/__tests__/concurrency.test.ts` and the tree cases of `src/__tests__/loader-groups.test.ts`.
+
 ## Color Schemes
 
 Color scheme switching uses a `.scheme-{name}` class on `<html>` + root `<div>`, orthogonal to `.FlowerpotDarkTheme`.

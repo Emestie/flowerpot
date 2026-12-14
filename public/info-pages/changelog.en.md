@@ -1,10 +1,11 @@
 ## 1.0.2
 
-- fixed the resolved comments counter of pull requests: threads closed as "Won't Fix" or "By Design" now count as resolved
+- hierarchical ("tree") queries are now shown as a tree: rows are nested by their level, a click on the arrow opens and closes a level, and a big query loads only the levels you open instead of all of its items at once
 - work items now show a marker of the pull requests attached to them: green when all of them have landed, yellow while at least one is still in review, red when one is rejected; clicking the marker opens the most relevant pull request
 - work items with an attached git branch now show a branch icon: hovering it lists the branches
 - work items with child work items now show a counter of how many of them are closed; hovering the counter lists the children
 - added the "Show extra work item info" setting in Appearance (on by default): it shows or hides the pull request marker, the branch marker and the children counter
+- fixed the resolved comments counter of pull requests: threads closed as "Won't Fix" or "By Design" now count as resolved
 
 ## 1.0.1
 

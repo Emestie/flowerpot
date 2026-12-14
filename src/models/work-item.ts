@@ -52,6 +52,10 @@ export class WorkItem {
     branchRefs: IBranchRef[];
     /** Ids of the direct children of the item, read from the relations of the response. */
     childIds: number[];
+    /** Position in a hierarchical query: 0, `null` and `false` for a flat one. */
+    depth: number;
+    parentId: number | null;
+    hasChildren: boolean;
 
     constructor(resp: IResponseWorkItem, query: Query, workItemType: IWorkItemType | undefined) {
         const fields = resp.fields ?? ({} as IResponseWorkItem["fields"]);
@@ -102,6 +106,10 @@ export class WorkItem {
         this.prRefs = parsePullRequestRefs(resp.relations);
         this.branchRefs = parseBranchRefs(resp.relations);
         this.childIds = parseChildIds(resp.relations);
+        //a hierarchical query fills these from its links, see work-item loader
+        this.depth = 0;
+        this.parentId = null;
+        this.hasChildren = false;
 
         if (query.queryId.startsWith("___permawatch")) {
             const itemFromList = useSettingsStore

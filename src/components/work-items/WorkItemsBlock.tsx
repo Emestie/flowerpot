@@ -1,24 +1,27 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Icon } from "../../ui/icon";
 import { Table } from "../../ui/table";
 import { CardGroup } from "../../ui/card";
 import { Message } from "../../ui/message";
+import { getApi } from "../../api/client";
 import CloudAdo from "../../helpers/CloudAdo";
 import Lists from "../../helpers/Lists";
 import Platform from "../../helpers/Platform";
 import QueryHelper from "../../helpers/Query";
+import { buildTreeRows, collapsedHierarchyIds } from "../../helpers/work-item-tree";
 import { useQueryLoader } from "../../hooks/useQueryLoader";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { Query } from "../../models/query";
 import { WorkItem } from "../../models/work-item";
 import { s } from "../../values/Strings";
 import { useAppStore } from "../../zustand/app";
-import { useDataStore } from "../../zustand/data";
+import { hierarchyKey, useDataStore } from "../../zustand/data";
 import { useSettingsStore } from "../../zustand/settings";
 import { CollapsibleBlock } from "../CollapsibleBlock";
 import { FilterToggleButton } from "../FilterToggleButton";
 import { WorkItemRow } from "./WorkItemRow";
 import { WorkItemCard } from "./WorkItemCard";
+import { WorkItemsTree } from "./work-items-tree";
 import { useFilteredWorkItems } from "./use-filtered-work-items";
 
 interface IProps {
@@ -41,6 +44,15 @@ export function WorkItemsBlock({ query }: IProps) {
     const setWorkItemsForQuery = useDataStore((state) => state.setWorkItemsForQuery);
 
     const workItems = useFilteredWorkItems(query);
+
+    //a hierarchical block keeps the whole tree of the query and loads the levels that are open,
+    //so the items in the store are only a slice of it
+    const hierarchy = useDataStore((state) => state.hierarchies[hierarchyKey(query)]);
+    const setHierarchyExpanded = useDataStore((state) => state.setHierarchyExpanded);
+    const isHierarchical = !!hierarchy?.nodes.length;
+
+    const [loadingNodes, setLoadingNodes] = useState<ReadonlySet<number>>(() => new Set());
+    const [treeError, setTreeError] = useState<string | null>(null);
 
     const availableTypes = useMemo(() => {
         const types = new Map<string, string | undefined>();
@@ -76,6 +88,13 @@ export function WorkItemsBlock({ query }: IProps) {
         .filter((wi) => !filteredStatuses.includes(wi.state))
         .filter((wi) => !Lists.isIn(query.accountId, "hidden", query.collectionName, wi.id, wi.rev))
         .filter((wi) => wi.isRed).length;
+
+    //a hierarchical block holds a slice of its tree, so the counter says "loaded / all" instead
+    //of passing the loaded items off as the whole query
+    const totalCounter =
+        isHierarchical && hierarchy && hierarchy.nodes.length > totalItemsCount
+            ? `${totalItemsCount} / ${hierarchy.nodes.length}`
+            : totalItemsCount;
 
     const onOpenQueryInBrowser = () => {
         let q = query;
@@ -165,8 +184,12 @@ export function WorkItemsBlock({ query }: IProps) {
     };
 
     const updateWorkItems = (wi: WorkItem) => {
-        let newList = workItems.filter((w) => w.id !== wi.id);
-        newList.push(wi);
+        //replace in place: a hierarchical block reads the order of the array as the tree order,
+        //and moving an updated item to the end of it would drop the row out of its subtree
+        const newList = [...workItems];
+        const index = newList.findIndex((w) => w.id === wi.id);
+        if (index >= 0) newList[index] = wi;
+        else newList.push(wi);
         setWorkItemsForQuery(query, newList);
     };
 
@@ -174,26 +197,110 @@ export function WorkItemsBlock({ query }: IProps) {
         routineStart();
     };
 
-    const workItemNodes = [...workItems]
-        .sort(getSortPattern())
-        .filter((wi) => (showMineOnly ? wi._isMine : true))
-        .filter((wi) => !Lists.isIn(query.accountId, "hidden", query.collectionName, wi.id, wi.rev))
-        .filter((wi) => !filteredTypes.includes(wi.type))
-        .filter((wi) => !filteredStatuses.includes(wi.state));
+    const isVisibleRow = (wi: WorkItem) =>
+        (showMineOnly ? wi._isMine : true) &&
+        !Lists.isIn(query.accountId, "hidden", query.collectionName, wi.id, wi.rev) &&
+        !filteredTypes.includes(wi.type) &&
+        !filteredStatuses.includes(wi.state);
 
-    const workItemElements = isMobile
-        ? workItemNodes.map((wi) => (
-              <WorkItemCard
-                  key={wi.id}
-                  query={query}
-                  item={wi}
-                  isPermawatch={isPermawatch}
-                  onUpdate={updateWorkItems}
-              />
-          ))
-        : workItemNodes.map((wi) => (
-              <WorkItemRow key={wi.id} query={query} item={wi} isPermawatch={isPermawatch} onUpdate={updateWorkItems} />
-          ));
+    const itemById = new Map(workItems.map((wi) => [wi.id, wi]));
+    const expandedIds = new Set(hierarchy?.expanded || []);
+
+    /**
+     * The rows of a hierarchical block, each with the depth of its indent.
+     *
+     * They come from the tree of the query, not from the loaded items: the nodes of a closed
+     * level are known, but their items are not fetched until the level is opened. The order is
+     * the order of the query itself, because any sort pattern would put a child above its parent.
+     */
+    const treeRows = isHierarchical
+        ? buildTreeRows(
+              hierarchy!.nodes,
+              (node) => {
+                  const item = itemById.get(node.id);
+                  return !!item && isVisibleRow(item);
+              },
+              collapsedHierarchyIds(hierarchy!.nodes, expandedIds)
+          ).map((row) => ({ item: itemById.get(row.item.id) as WorkItem, depth: row.depth }))
+        : [];
+
+    const flatNodes = isHierarchical ? [] : [...workItems].sort(getSortPattern()).filter(isVisibleRow);
+
+    /**
+     * Opens a level, fetching the items of its children if they are not in the store yet.
+     * A closed level keeps nothing but the ids of the tree, which is what keeps a query of a
+     * big project from loading its thousands of items at once.
+     */
+    const toggleTreeNode = (id: number) => {
+        if (!hierarchy) return;
+
+        const expanded = new Set(hierarchy.expanded);
+
+        if (expanded.has(id)) {
+            expanded.delete(id);
+            setHierarchyExpanded(query, [...expanded]);
+            return;
+        }
+
+        expanded.add(id);
+        setHierarchyExpanded(query, [...expanded]);
+
+        //the level may already be loaded: folding and unfolding within one refresh costs nothing
+        const knownIds = new Set(
+            useDataStore
+                .getState()
+                .getWorkItemsForQuery(query)
+                .map((wi) => wi.id)
+        );
+        const missing = hierarchy.nodes.filter((node) => node.parentId === id && !knownIds.has(node.id));
+        if (!missing.length) return;
+
+        setLoadingNodes((current) => new Set(current).add(id));
+
+        getApi(query.accountId)
+            .workItem.getList(
+                missing.map((node) => ({
+                    id: node.id,
+                    collection: query.collectionName,
+                    depth: node.depth,
+                    parentId: node.parentId,
+                    hasChildren: node.hasChildren,
+                })),
+                query
+            )
+            .then((loaded) => {
+                //a refresh could have loaded the same items while the level was opening
+                const current = useDataStore.getState().getWorkItemsForQuery(query);
+                const known = new Set(current.map((wi) => wi.id));
+
+                setWorkItemsForQuery(query, [...current, ...loaded.filter((wi) => !known.has(wi.id))]);
+                setTreeError(null);
+            })
+            .catch((e: any) => {
+                //close the level again, so the click can simply be repeated
+                const currentExpanded = useDataStore.getState().hierarchies[hierarchyKey(query)]?.expanded || [];
+                setHierarchyExpanded(
+                    query,
+                    currentExpanded.filter((expandedId) => expandedId !== id)
+                );
+                setTreeError(e.message);
+            })
+            .finally(() => {
+                setLoadingNodes((current) => {
+                    const next = new Set(current);
+                    next.delete(id);
+                    return next;
+                });
+            });
+    };
+
+    const flatElements = flatNodes.map((wi) =>
+        isMobile ? (
+            <WorkItemCard key={wi.id} query={query} item={wi} isPermawatch={isPermawatch} onUpdate={updateWorkItems} />
+        ) : (
+            <WorkItemRow key={wi.id} query={query} item={wi} isPermawatch={isPermawatch} onUpdate={updateWorkItems} />
+        )
+    );
 
     const getTableSize = () => {
         return tableScale === 1 ? undefined : tableScale === 2 ? "large" : "small";
@@ -218,7 +325,7 @@ export function WorkItemsBlock({ query }: IProps) {
             isLoading={isLoading}
             iconComponent={isPermawatch ? <Icon name="eye" /> : null}
             counters={{
-                total: { count: totalItemsCount },
+                total: { count: totalCounter },
                 red: { count: redItemsCount, color: "red" },
                 hidden: { count: hiddenCount, basic: true },
             }}
@@ -282,14 +389,33 @@ export function WorkItemsBlock({ query }: IProps) {
                         {errorMessage}
                     </Message>
                 )}
-                {!!workItemElements.length &&
+                {!!treeError && (
+                    <Message size="tiny" error>
+                        {treeError}
+                    </Message>
+                )}
+                {isHierarchical ? (
+                    <WorkItemsTree
+                        query={query}
+                        rows={treeRows}
+                        isPermawatch={isPermawatch}
+                        onUpdate={updateWorkItems}
+                        isMobile={isMobile}
+                        size={getTableSize()}
+                        expanded={expandedIds}
+                        loading={loadingNodes}
+                        onToggle={toggleTreeNode}
+                    />
+                ) : (
+                    !!flatElements.length &&
                     (isMobile ? (
-                        <CardGroup stacked>{workItemElements}</CardGroup>
+                        <CardGroup stacked>{flatElements}</CardGroup>
                     ) : (
                         <Table className="wiTable" compact size={getTableSize()}>
-                            <tbody>{workItemElements}</tbody>
+                            <tbody>{flatElements}</tbody>
                         </Table>
-                    ))}
+                    ))
+                )}
             </>
         </CollapsibleBlock>
     );

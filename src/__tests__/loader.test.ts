@@ -53,6 +53,56 @@ describe("createLoader — url building", () => {
     });
 });
 
+describe("createLoader — network failures", () => {
+    it("retries a request whose connection failed, and succeeds on the second attempt", async () => {
+        let attempts = 0;
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => {
+                attempts++;
+                if (attempts === 1) throw new TypeError("Failed to fetch");
+                return makeJsonResponse({ ok: 1 });
+            })
+        );
+        const loader = createLoader(makeParams(() => "https://tfs:8080/tfs/Collection2020/"));
+
+        const body = await loader("Collection2020/_apis/wit/workitemsbatch?api-version=5.1", {
+            method: "POST",
+            body: JSON.stringify({ ids: [1, 2] }),
+        });
+
+        expect(body).toEqual({ ok: 1 });
+        expect(attempts).toBe(2);
+    });
+
+    it("rethrows the connection error once the retries are spent", async () => {
+        let attempts = 0;
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => {
+                attempts++;
+                throw new TypeError("Failed to fetch");
+            })
+        );
+        const loader = createLoader(makeParams(() => "https://tfs:8080/tfs/Collection2020/"));
+
+        await expect(loader("_apis/connectionData")).rejects.toThrow("Failed to fetch");
+        expect(attempts).toBe(3);
+    });
+
+    it("does not retry an answer that arrived", async () => {
+        let attempts = 0;
+        stubFetch(() => {
+            attempts++;
+            return makeJsonResponse({}, { status: 404 });
+        });
+        const loader = createLoader(makeParams(() => "https://tfs:8080/tfs/Collection2020/"));
+
+        await expect(loader("Collection2020/_apis/wit/queries/missing")).rejects.toThrow(s("notFoundOrNoAccess"));
+        expect(attempts).toBe(1);
+    });
+});
+
 describe("createLoader — request options", () => {
     it("sends basic auth, suppress-redirect and json content type headers", async () => {
         const calls = stubFetch(() => makeJsonResponse({ ok: 1 }));

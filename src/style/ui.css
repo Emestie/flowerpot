@@ -446,6 +446,39 @@ td.workItemKeyword {
     font-size: 0.8em;
 }
 
+/* A hierarchical query indents a row under its parent and folds the children of a parent.
+   The indent and the fold control live inside the id cell, because a table column is as wide
+   for every row; a row without children keeps an empty slot of the same width. */
+.wi-tree-indent {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.wi-tree-id {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.wi-tree-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 1.2em;
+    margin-right: 0.1em;
+    opacity: 0.65;
+}
+
+.wi-tree-toggle:hover {
+    opacity: 1;
+}
+
+.wi-tree-toggle:not(.wi-tree-toggle-empty) {
+    cursor: pointer;
+}
+
 .wi-children-green {
     color: #689473;
 }

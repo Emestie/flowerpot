@@ -316,6 +316,9 @@ const be: LocalizedStrings = {
     wiChildrenHint: "Даччыныя працоўныя элементы",
     wiChildrenMore: "і яшчэ {count}",
 
+    wiTreeCollapseHint: "Згарнуць даччыныя элементы",
+    wiTreeExpandHint: "Разгарнуць даччыныя элементы",
+
     showPublicQueries: "Паказваць агульныя запыты",
 
     addQueryByUrl: "Дадаць па URL",
