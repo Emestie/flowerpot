@@ -15,6 +15,7 @@ import { WorkItemRowContextMenu } from "./WorkItemRowContextMenu";
 import { Id } from "./id";
 import { IterationPath } from "./iteration-path";
 import { Status } from "./status";
+import { WorkItemPrIndicator } from "./pr-indicator";
 import { useDataStore } from "../../zustand/data";
 import { useSettingsStore } from "../../zustand/settings";
 
@@ -178,6 +179,7 @@ export function WorkItemRow(props: IProps) {
             </Table.Cell>
             <Table.Cell>
                 {getListIndicator()}
+                <WorkItemPrIndicator workItem={item} accountId={props.query.accountId} />
                 <IterationPath item={item} />
                 <span title={item.requestNumber}>{item.requestNumber ? <Icon name="phone volume" /> : <></>}</span>
                 <span>{tags}</span>

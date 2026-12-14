@@ -113,6 +113,21 @@ Rules that matter:
 
 Covered by `src/__tests__/permawatch.test.tsx`.
 
+## Work Item Pull Request Indicator (FL-12)
+
+A work item row/card shows a small branch marker coloured by the pull requests attached to it: green when every attached request has landed, yellow while one is still open, red when one is rejected. Abandoned requests are ignored, and the worst state wins.
+
+Rules that matter:
+
+- **The links come from the work item relations.** `workitemsbatch` is expanded with `$expand: "all"` (not `"links"`, which returns no relations at all) and `parsePullRequestRefs` reads `vstfs:///Git/PullRequestId/{project}%2F{repo}%2F{pr}`. The server mixes `%2F` and `%2f`, so the escape is decoded case-insensitively; commit, build and branch artifacts share the prefix shape and are skipped. `$expand: "all"` is also the only value that keeps `_links`, which the row needs for the html url and the type icon.
+- **A status change must not drop the marker.** The PATCH response of `updateState` carries no relations, so the loader copies `prRefs` from the previous instance.
+- **States come from a shared cache, not from per-row requests.** `PullRequestStates` is seeded for free by `usePullRequestsLoader` with the list the PR block already fetched (active requests of enabled projects); only requests it does not know are fetched by `getByRef` (project/repo guids, ~12 KB). Completed and abandoned states are memoised for the session, an active one is refreshed after 5 minutes, a failed one retried after 60.
+- **Colours:** red = an attached request has a `-10` vote, yellow = a request is still `active` (`-5` included: waiting for the author is not a rejection), green = all attached requests are `completed`. `abandoned` contributes nothing.
+- **Rows subscribe with `useSyncExternalStore`** and resolve in an effect, so nothing is fetched during render and collapsed blocks (which unmount their rows) fetch nothing. Clicking the marker opens the most relevant request (rejected → open → landed).
+- No setting gates the feature yet: the extra relations make the work item response roughly 35 % larger (measured on 200 open bugs).
+
+Covered by `src/__tests__/pr-indicator.test.ts` and `src/__tests__/pr-indicator-row.test.tsx`.
+
 ## Color Schemes
 
 Color scheme switching uses a `.scheme-{name}` class on `<html>` + root `<div>`, orthogonal to `.FlowerpotDarkTheme`.

@@ -1,4 +1,4 @@
-import { IResponseWorkItem } from "../modules/api-client/types";
+import { IPullRequestRef, IResponseWorkItem, IWorkItemRelation } from "../modules/api-client/types";
 import { IWorkItemType } from "../modules/api-client/types/work-item-type";
 import { Query } from "./query";
 import { ItemsCommon } from "../helpers/ItemsCommon";
@@ -40,6 +40,8 @@ export class WorkItem {
     priorityText: string;
     isRed: boolean;
     requestNumber: string | undefined;
+    /** Pull requests attached to the item, read from the relations of the response. */
+    prRefs: IPullRequestRef[];
 
     constructor(resp: IResponseWorkItem, query: Query, workItemType: IWorkItemType | undefined) {
         const fields = resp.fields ?? ({} as IResponseWorkItem["fields"]);
@@ -87,6 +89,7 @@ export class WorkItem {
         this.isRed = priority === 1;
         this.requestNumber =
             fields["Custom.RequestNumber"] || fields["Custom.f21f0e34-49b2-4aac-b6a3-56ced21e1fcd"] || undefined;
+        this.prRefs = parsePullRequestRefs(resp.relations);
 
         if (query.queryId.startsWith("___permawatch")) {
             const itemFromList = useSettingsStore
@@ -135,4 +138,45 @@ function calculatePriority(resp: IResponseWorkItem): { priority: number | undefi
 
 function getListName(accountId: string, id: number, collectionName: string): TLists | undefined {
     return Lists.getListOf(accountId, collectionName, id);
+}
+
+const PULL_REQUEST_LINK_PREFIX = "vstfs:///Git/PullRequestId/";
+
+/**
+ * Reads the pull requests attached to the work item out of its relations.
+ * Returns `[]` when the response was not expanded with relations.
+ *
+ * The url is `vstfs:///Git/PullRequestId/{project}%2F{repo}%2F{prId}`; the server is
+ * inconsistent about the case of the escape (`%2F` and `%2f` both occur), so it is decoded
+ * before splitting. Commit, build and branch artifacts share the `vstfs:///` shape and are skipped.
+ */
+export function parsePullRequestRefs(relations: IWorkItemRelation[] | undefined): IPullRequestRef[] {
+    if (!relations?.length) return [];
+
+    const refs: IPullRequestRef[] = [];
+    const seen = new Set<string>();
+
+    for (const relation of relations) {
+        const url = relation?.url;
+        if (
+            !url ||
+            url.slice(0, PULL_REQUEST_LINK_PREFIX.length).toLowerCase() !== PULL_REQUEST_LINK_PREFIX.toLowerCase()
+        ) {
+            continue;
+        }
+
+        const parts = url.slice(PULL_REQUEST_LINK_PREFIX.length).replace(/%2f/gi, "/").split("/");
+        if (parts.length < 3) continue;
+
+        const prId = Number(parts[2]);
+        if (!Number.isInteger(prId) || prId <= 0) continue;
+
+        const key = `${parts[0].toLowerCase()}|${parts[1].toLowerCase()}|${prId}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        refs.push({ projectId: parts[0], repoId: parts[1], prId });
+    }
+
+    return refs;
 }

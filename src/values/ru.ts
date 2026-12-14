@@ -305,6 +305,13 @@ const ru: LocalizedStrings = {
     prMergeConflicts: "Конфликт",
     groupPrFilter: "Командные",
 
+    prIndicatorMerged: "влит",
+    prIndicatorActive: "на ревью",
+    prIndicatorRejected: "отклонен",
+    prIndicatorAbandoned: "отменен",
+    prIndicatorHint: "Пулл-реквесты, прикрепленные к этой задаче",
+    prIndicatorMore: "и еще {count}",
+
     showPublicQueries: "Показывать общие запросы",
 
     addQueryByUrl: "Добавить по URL",

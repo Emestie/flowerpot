@@ -387,7 +387,7 @@ describe("work-item loaders", () => {
         expect(urls[0]).toBe(`Collection2020/${PROJECT_GUID}/_apis/wit/wiql/q-flat-1?api-version=5.1`);
         expect(urls[1]).toBe("Collection2020/_apis/wit/workitemsbatch?api-version=5.1");
         expect(inits[1].method).toBe("POST");
-        expect(JSON.parse(inits[1].body)).toEqual({ ids: [1, 2], $expand: "links" });
+        expect(JSON.parse(inits[1].body)).toEqual({ ids: [1, 2], $expand: "all" });
 
         expect(hiddenCount).toBe(0);
         expect(workItems.map((wi) => wi.id)).toEqual([1, 2]);
@@ -408,7 +408,7 @@ describe("work-item loaders", () => {
         ).getByQuery(query);
 
         expect(urls).toEqual(["/_apis/wit/workitemsbatch?api-version=5.1"]);
-        expect(JSON.parse(inits[0].body)).toEqual({ ids: [7], $expand: "links" });
+        expect(JSON.parse(inits[0].body)).toEqual({ ids: [7], $expand: "all" });
         expect(workItems).toHaveLength(1);
         expect(workItems[0].id).toBe(7);
         expect(hiddenCount).toBe(0);
@@ -454,7 +454,7 @@ describe("work-item loaders", () => {
             createWorkItemTypeLoaders(loader)
         ).getOne({ id: 5, collection: "Collection2020" }, query);
 
-        expect(urls[0]).toBe("Collection2020/_apis/wit/workItems/5?api-version=5.1");
+        expect(urls[0]).toBe("Collection2020/_apis/wit/workItems/5?api-version=5.1&$expand=all");
         expect(workItem!.id).toBe(5);
         expect(workItem!._queryId).toBe("q-one-1");
     });

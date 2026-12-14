@@ -3,7 +3,14 @@ import { Project } from "../../../models/project";
 import { PullRequest } from "../../../models/pull-request";
 import { IApiClientParams } from "../create";
 import { Loader } from "../loader";
-import { IHierarchyQueryResponse, IPullRequestStats, IResponsePullRequest, IValue } from "../types";
+import {
+    Errorful,
+    IHierarchyQueryResponse,
+    IPullRequestRef,
+    IPullRequestStats,
+    IResponsePullRequest,
+    IValue,
+} from "../types";
 import { IPullRequestThread } from "../types/thread";
 
 export function createPullRequestLoaders(params: IApiClientParams, loader: Loader) {
@@ -47,6 +54,24 @@ export function createPullRequestLoaders(params: IApiClientParams, loader: Loade
                     })
                 )
                 .sort((a, b) => b.id - a.id);
+        },
+        /**
+         * Resolves a pull request attached to a work item.
+         *
+         * The work item only stores the artifact link (`vstfs:///Git/PullRequestId/{project}%2F{repo}%2F{pr}`),
+         * so this is the single request that turns it into a status and a reviewer list. Azure DevOps
+         * accepts the project guid as the project segment, which the artifact link already provides.
+         */
+        async getByRef(collectionName: string, ref: IPullRequestRef): Promise<PullRequest> {
+            const response = await loader<IResponsePullRequest & Errorful>(
+                `${collectionName}/${ref.projectId}/_apis/git/repositories/${ref.repoId}/pullRequests/${ref.prId}?api-version=7.1`
+            );
+
+            if (response?.message && response.errorCode !== undefined) {
+                throw new Error(response.message);
+            }
+
+            return new PullRequest(response, collectionName, params.getAccountId(), 0);
         },
         async getCommentsCount(pullRequest: PullRequest): Promise<{ resolved: number; total: number }> {
             const threadsResult = await loader<{ value: IPullRequestThread[] }>(

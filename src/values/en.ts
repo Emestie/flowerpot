@@ -303,6 +303,13 @@ const en = {
     prMergeConflicts: "Conflict",
     groupPrFilter: "Team",
 
+    prIndicatorMerged: "merged",
+    prIndicatorActive: "in review",
+    prIndicatorRejected: "rejected",
+    prIndicatorAbandoned: "abandoned",
+    prIndicatorHint: "Pull requests attached to this work item",
+    prIndicatorMore: "and {count} more",
+
     showPublicQueries: "Show shared queries",
 
     addQueryByUrl: "Add by URL",

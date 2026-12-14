@@ -13,6 +13,10 @@ html.FlowerpotDarkTheme,
     --wi-negative-color: #ff8a85;
     --wi-negative-bg: #3a1f1f;
 
+    --wi-pr-rejected-color: #ff6b6b;
+    --wi-pr-active-color: #f5c33b;
+    --wi-pr-landed-color: #3fd46a;
+
     --msg-bg: #3d3e3f;
     --msg-color: rgba(255, 255, 255, 0.9);
 

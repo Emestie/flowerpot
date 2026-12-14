@@ -1,6 +1,7 @@
 ## 1.0.2
 
 - fixed the resolved comments counter of pull requests: threads closed as "Won't Fix" or "By Design" now count as resolved
+- work items now show a marker of the pull requests attached to them: green when all of them have landed, yellow while at least one is still in review, red when one is rejected; clicking the marker opens the most relevant pull request
 
 ## 1.0.1
 

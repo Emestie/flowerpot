@@ -53,7 +53,7 @@ export function createWorkItemLoaders(
         },
         async getOne({ id, collection }: IWorkItemShort, query: Query): Promise<WorkItem | null> {
             const workItemResponse = await loader<IResponseWorkItem>(
-                collection + "/_apis/wit/workItems/" + id + "?api-version=5.1"
+                collection + "/_apis/wit/workItems/" + id + "?api-version=5.1&$expand=all"
             );
 
             if (!workItemResponse.id) {
@@ -77,7 +77,12 @@ export function createWorkItemLoaders(
 
             const workItemType = await workItemTypeLoaders.getTypeInfo(workItemResponse);
 
-            return new WorkItem(workItemResponse, query, workItemType);
+            const updated = new WorkItem(workItemResponse, query, workItemType);
+            //the PATCH response carries no relations, so the attached pull requests would
+            //disappear from the row until the next refresh
+            updated.prRefs = workItem.prRefs;
+
+            return updated;
         },
         async getList(list: IWorkItemShort[], query: Query): Promise<WorkItem[]> {
             const collections = list.map((x) => x.collection).filter((i, v, a) => a.indexOf(i) === v);
@@ -97,7 +102,8 @@ export function createWorkItemLoaders(
                                 method: "POST",
                                 body: JSON.stringify({
                                     ids,
-                                    $expand: "links",
+                                    //relations carry the attached pull requests (`vstfs:///Git/PullRequestId/...`)
+                                    $expand: "all",
                                 }),
                             }
                         ).then((resp) => {

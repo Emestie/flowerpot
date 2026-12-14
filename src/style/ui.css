@@ -258,6 +258,10 @@ h6 {
     --wi-negative-color: #9f3a38;
     --wi-negative-bg: #fff0f0;
 
+    --wi-pr-rejected-color: #db2828;
+    --wi-pr-active-color: #f2b10a;
+    --wi-pr-landed-color: #21ba45;
+
     --pr-branch-label-color: #689473;
 }
 
@@ -388,6 +392,23 @@ td.workItemKeyword {
 
 .wiIndicatorPinned {
     color: var(--wi-pinned-color);
+}
+
+.wiIndicatorPr {
+    margin-right: 4px;
+    cursor: pointer;
+}
+
+.wiIndicatorPrRejected {
+    color: var(--wi-pr-rejected-color, #db2828);
+}
+
+.wiIndicatorPrActive {
+    color: var(--wi-pr-active-color, #f2b10a);
+}
+
+.wiIndicatorPrLanded {
+    color: var(--wi-pr-landed-color, #21ba45);
 }
 
 .hasChangesText {

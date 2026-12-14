@@ -303,6 +303,13 @@ const be: LocalizedStrings = {
     prMergeConflicts: "Канфлікт",
     groupPrFilter: "Камандныя",
 
+    prIndicatorMerged: "зліты",
+    prIndicatorActive: "на рэв'ю",
+    prIndicatorRejected: "адхілены",
+    prIndicatorAbandoned: "адменены",
+    prIndicatorHint: "Пулаў-запыты, прымацаваныя да гэтай задачы",
+    prIndicatorMore: "і яшчэ {count}",
+
     showPublicQueries: "Паказваць агульныя запыты",
 
     addQueryByUrl: "Дадаць па URL",

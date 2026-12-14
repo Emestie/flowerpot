@@ -16,6 +16,7 @@ import { WorkItemRowContextMenu } from "./WorkItemRowContextMenu";
 import { Id } from "./id";
 import { IterationPath } from "./iteration-path";
 import { Status } from "./status";
+import { WorkItemPrIndicator } from "./pr-indicator";
 import { useDataStore } from "../../zustand/data";
 import { useSettingsStore } from "../../zustand/settings";
 
@@ -192,6 +193,9 @@ export function WorkItemCard(props: IProps) {
             </Card.Content>
             <Card.Content className="wi-card-content">
                 <span className="wi-card-list-indicator">{getListIndicator()}</span>
+                <span className="wi-card-pr-indicator">
+                    <WorkItemPrIndicator workItem={item} accountId={props.query.accountId} />
+                </span>
                 <span className="wi-card-iteration">
                     <IterationPath item={item} />
                     <span title={item.requestNumber}>{item.requestNumber ? <Icon name="phone volume" /> : <></>}</span>
