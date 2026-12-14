@@ -52,6 +52,7 @@ export interface SettingsState extends ISettings {
     setIconChangesOnMyWorkItemsOnly: (iconChangesOnMyWorkItemsOnly: boolean) => void;
     setEnableIterationColors: (enableIterationColors: boolean) => void;
     setEnableQueryColorCode: (enableQueryColorCode: boolean) => void;
+    setShowWorkItemExtraInfo: (showWorkItemExtraInfo: boolean) => void;
     setShowEmptyQueries: (showEmptyQueries: boolean) => void;
     setIncludeTeamsPRs: (include: boolean) => void;
     setIncludeAcceptedByMePRs: (include: boolean) => void;
@@ -108,6 +109,7 @@ const initialState: ISettings = {
     prNotifications: "on",
     enableIterationColors: true,
     enableQueryColorCode: false,
+    showWorkItemExtraInfo: true,
     collapsedBlocks: [],
     openByIdLastAccountId: undefined,
     openByIdLastCollection: undefined,
@@ -238,6 +240,11 @@ export const useSettingsStore = create<SettingsState>()(
         setEnableQueryColorCode(enableQueryColorCode) {
             set({ enableQueryColorCode });
             saveSettings({ ...get(), enableQueryColorCode });
+        },
+
+        setShowWorkItemExtraInfo(showWorkItemExtraInfo) {
+            set({ showWorkItemExtraInfo });
+            saveSettings({ ...get(), showWorkItemExtraInfo });
         },
 
         setShowEmptyQueries(showEmptyQueries) {

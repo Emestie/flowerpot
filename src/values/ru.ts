@@ -312,6 +312,9 @@ const ru: LocalizedStrings = {
     prIndicatorHint: "Пулл-реквесты, прикрепленные к этой задаче",
     prIndicatorMore: "и еще {count}",
 
+    wiChildrenHint: "Дочерние рабочие элементы",
+    wiChildrenMore: "и еще {count}",
+
     showPublicQueries: "Показывать общие запросы",
 
     addQueryByUrl: "Добавить по URL",
@@ -323,6 +326,7 @@ const ru: LocalizedStrings = {
 
     enableIterationColors: "Использовать цветовую раскраску Iteration Path",
     enableQueryColorCode: "Использовать цветовое кодирование в заголовках запросов",
+    showWorkItemExtraInfo: "Показывать дополнительную информацию о рабочих элементах (пулл-реквесты, дочерние)",
 
     expandCollapseAll: "Свернуть/развернуть все",
 

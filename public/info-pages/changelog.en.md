@@ -2,6 +2,8 @@
 
 - fixed the resolved comments counter of pull requests: threads closed as "Won't Fix" or "By Design" now count as resolved
 - work items now show a marker of the pull requests attached to them: green when all of them have landed, yellow while at least one is still in review, red when one is rejected; clicking the marker opens the most relevant pull request
+- work items with child work items now show a counter of how many of them are closed; hovering the counter lists the children
+- added the "Show extra work item info" setting in Appearance (on by default): it shows or hides the pull request marker and the children counter
 
 ## 1.0.1
 

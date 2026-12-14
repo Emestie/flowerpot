@@ -1,4 +1,4 @@
-import { IPullRequestRef, IResponseWorkItem, IWorkItemRelation } from "../modules/api-client/types";
+import { CHILD_LINK_TYPE, IPullRequestRef, IResponseWorkItem, IWorkItemRelation } from "../modules/api-client/types";
 import { IWorkItemType } from "../modules/api-client/types/work-item-type";
 import { Query } from "./query";
 import { ItemsCommon } from "../helpers/ItemsCommon";
@@ -42,6 +42,8 @@ export class WorkItem {
     requestNumber: string | undefined;
     /** Pull requests attached to the item, read from the relations of the response. */
     prRefs: IPullRequestRef[];
+    /** Ids of the direct children of the item, read from the relations of the response. */
+    childIds: number[];
 
     constructor(resp: IResponseWorkItem, query: Query, workItemType: IWorkItemType | undefined) {
         const fields = resp.fields ?? ({} as IResponseWorkItem["fields"]);
@@ -90,6 +92,7 @@ export class WorkItem {
         this.requestNumber =
             fields["Custom.RequestNumber"] || fields["Custom.f21f0e34-49b2-4aac-b6a3-56ced21e1fcd"] || undefined;
         this.prRefs = parsePullRequestRefs(resp.relations);
+        this.childIds = parseChildIds(resp.relations);
 
         if (query.queryId.startsWith("___permawatch")) {
             const itemFromList = useSettingsStore
@@ -179,4 +182,33 @@ export function parsePullRequestRefs(relations: IWorkItemRelation[] | undefined)
     }
 
     return refs;
+}
+
+/**
+ * Reads the ids of the direct children out of the relations of the item.
+ * Returns `[]` when the response was not expanded with relations.
+ *
+ * Only `System.LinkTypes.Hierarchy-Forward` links are children; the parent link, "Related"
+ * links and duplicates are skipped. The id is the last segment of the work item url.
+ */
+export function parseChildIds(relations: IWorkItemRelation[] | undefined): number[] {
+    if (!relations?.length) return [];
+
+    const ids: number[] = [];
+    const seen = new Set<number>();
+
+    for (const relation of relations) {
+        if (relation?.rel !== CHILD_LINK_TYPE) continue;
+
+        const match = /\/workItems\/(\d+)\/?$/i.exec(relation.url || "");
+        if (!match) continue;
+
+        const id = Number(match[1]);
+        if (!Number.isInteger(id) || id <= 0 || seen.has(id)) continue;
+
+        seen.add(id);
+        ids.push(id);
+    }
+
+    return ids;
 }

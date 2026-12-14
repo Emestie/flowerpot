@@ -46,6 +46,7 @@ export function AppearanceSection() {
     const mineOnTop = useSettingsStore((state) => state.mineOnTop);
     const enableIterationColors = useSettingsStore((state) => state.enableIterationColors);
     const enableQueryColorCode = useSettingsStore((state) => state.enableQueryColorCode);
+    const showWorkItemExtraInfo = useSettingsStore((state) => state.showWorkItemExtraInfo);
     const showEmptyQueries = useSettingsStore((state) => state.showEmptyQueries);
     const refreshRate = useSettingsStore((state) => state.refreshRate);
     const sortPattern = useSettingsStore((state) => state.sortPattern);
@@ -57,6 +58,7 @@ export function AppearanceSection() {
     const setMineOnTop = useSettingsStore((state) => state.setMineOnTop);
     const setEnableIterationColors = useSettingsStore((state) => state.setEnableIterationColors);
     const setEnableQueryColorCode = useSettingsStore((state) => state.setEnableQueryColorCode);
+    const setShowWorkItemExtraInfo = useSettingsStore((state) => state.setShowWorkItemExtraInfo);
     const setShowEmptyQueries = useSettingsStore((state) => state.setShowEmptyQueries);
     const setTableScale = useSettingsStore((state) => state.setTableScale);
     const setRefreshRate = useSettingsStore((state) => state.setRefreshRate);
@@ -97,6 +99,10 @@ export function AppearanceSection() {
 
     const toggleQueryColorCode = () => {
         setEnableQueryColorCode(!enableQueryColorCode);
+    };
+
+    const toggleShowWorkItemExtraInfo = () => {
+        setShowWorkItemExtraInfo(!showWorkItemExtraInfo);
     };
 
     const toggleShowEmptyQueries = () => {
@@ -155,6 +161,12 @@ export function AppearanceSection() {
                 label={s("enableQueryColorCode")}
                 checked={enableQueryColorCode}
                 onChange={toggleQueryColorCode}
+            />
+            <br />
+            <Checkbox
+                label={s("showWorkItemExtraInfo")}
+                checked={showWorkItemExtraInfo}
+                onChange={toggleShowWorkItemExtraInfo}
             />
             <br />
             <br />

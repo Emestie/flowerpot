@@ -411,6 +411,37 @@ td.workItemKeyword {
     color: var(--wi-pr-landed-color, #21ba45);
 }
 
+.wi-title-row {
+    display: flex;
+    align-items: center;
+}
+
+.wi-title-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wi-row-indicators {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+}
+
+/* an empty block must not take width from the title */
+.wi-row-indicators:empty {
+    display: none;
+}
+
+.wi-children {
+    margin-right: 4px;
+    white-space: nowrap;
+}
+
+.wi-children-green {
+    color: #689473;
+}
+
 .hasChangesText {
     font-weight: bold;
 }

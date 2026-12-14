@@ -55,3 +55,37 @@ export interface IWorkItemShort {
     id: number;
     collection: string;
 }
+
+/**
+ * A child work item, read only far enough to count the children of another item:
+ * the state, the type (the state category is resolved from it) and the title for the hint.
+ */
+export interface IWorkItemChild {
+    id: number;
+    state: string;
+    type: string;
+    title: string;
+    /** The project of the child, needed to read the states of its type. */
+    project: string;
+}
+
+/** A `workitemsbatch` item restricted to the fields requested for the children counter. */
+export interface IResponseWorkItemChild {
+    id: number;
+    fields?: {
+        "System.State"?: string;
+        "System.WorkItemType"?: string;
+        "System.Title"?: string;
+        "System.TeamProject"?: string;
+    };
+}
+
+/** The link type Azure DevOps uses for the direct children of a work item. */
+export const CHILD_LINK_TYPE = "System.LinkTypes.Hierarchy-Forward";
+
+/**
+ * The only fields the children counter needs; keeps one child at roughly 300 bytes.
+ * `System.TeamProject` is the project segment of the work item type url, which the response
+ * `url` of a field-restricted batch does not carry.
+ */
+export const CHILD_FIELDS = ["System.State", "System.WorkItemType", "System.Title", "System.TeamProject"];

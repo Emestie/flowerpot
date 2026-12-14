@@ -17,6 +17,7 @@ import { Id } from "./id";
 import { IterationPath } from "./iteration-path";
 import { Status } from "./status";
 import { WorkItemPrIndicator } from "./pr-indicator";
+import { WorkItemChildrenCounter } from "./children-counter";
 import { useDataStore } from "../../zustand/data";
 import { useSettingsStore } from "../../zustand/settings";
 
@@ -29,6 +30,7 @@ interface IProps {
 
 export function WorkItemCard(props: IProps) {
     const showUnreads = useSettingsStore((state) => state.showUnreads);
+    const showWorkItemExtraInfo = useSettingsStore((state) => state.showWorkItemExtraInfo);
     const changesCollection = useDataStore((state) => state.changesCollection);
     const setChangesCollectionItem = useDataStore((state) => state.setChangesCollectionItem);
 
@@ -185,6 +187,12 @@ export function WorkItemCard(props: IProps) {
                     {promptnessEl}
                 </span>
                 <span className="wi-card-actions">
+                    {showWorkItemExtraInfo && (
+                        <>
+                            <WorkItemPrIndicator workItem={item} accountId={props.query.accountId} />
+                            <WorkItemChildrenCounter workItem={item} accountId={props.query.accountId} />
+                        </>
+                    )}
                     <Status workItem={item} query={props.query} onUpdate={props.onUpdate} enableContextMenu={false} />
                     <span className="card-menu-btn" title={s("actions")} onClick={openMenu}>
                         <Icon name="ellipsis vertical" fitted />
@@ -193,9 +201,6 @@ export function WorkItemCard(props: IProps) {
             </Card.Content>
             <Card.Content className="wi-card-content">
                 <span className="wi-card-list-indicator">{getListIndicator()}</span>
-                <span className="wi-card-pr-indicator">
-                    <WorkItemPrIndicator workItem={item} accountId={props.query.accountId} />
-                </span>
                 <span className="wi-card-iteration">
                     <IterationPath item={item} />
                     <span title={item.requestNumber}>{item.requestNumber ? <Icon name="phone volume" /> : <></>}</span>

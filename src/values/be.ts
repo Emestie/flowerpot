@@ -310,6 +310,9 @@ const be: LocalizedStrings = {
     prIndicatorHint: "Пулаў-запыты, прымацаваныя да гэтай задачы",
     prIndicatorMore: "і яшчэ {count}",
 
+    wiChildrenHint: "Даччыныя працоўныя элементы",
+    wiChildrenMore: "і яшчэ {count}",
+
     showPublicQueries: "Паказваць агульныя запыты",
 
     addQueryByUrl: "Дадаць па URL",
@@ -321,6 +324,7 @@ const be: LocalizedStrings = {
 
     enableIterationColors: "Выкарыстоўваць колеравае разфарбаванне Iteration Path",
     enableQueryColorCode: "Выкарыстоўваць колеравае кадзіраванне ў загалоўках запытаў",
+    showWorkItemExtraInfo: "Паказваць дадатковую інфармацыю пра працоўныя элементы (пулаў-запыты, даччыныя)",
 
     expandCollapseAll: "Згарнуць/разгарнуць усе",
 

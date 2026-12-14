@@ -115,7 +115,7 @@ Covered by `src/__tests__/permawatch.test.tsx`.
 
 ## Work Item Pull Request Indicator (FL-12)
 
-A work item row/card shows a small branch marker coloured by the pull requests attached to it: green when every attached request has landed, yellow while one is still open, red when one is rejected. Abandoned requests are ignored, and the worst state wins.
+A work item row/card shows a small branch marker at the right edge of the title cell, before the status (see FL-72), coloured by the pull requests attached to it: green when every attached request has landed, yellow while one is still open, red when one is rejected. Abandoned requests are ignored, and the worst state wins.
 
 Rules that matter:
 
@@ -124,9 +124,29 @@ Rules that matter:
 - **States come from a shared cache, not from per-row requests.** `PullRequestStates` is seeded for free by `usePullRequestsLoader` with the list the PR block already fetched (active requests of enabled projects); only requests it does not know are fetched by `getByRef` (project/repo guids, ~12 KB). Completed and abandoned states are memoised for the session, an active one is refreshed after 5 minutes, a failed one retried after 60.
 - **Colours:** red = an attached request has a `-10` vote, yellow = a request is still `active` (`-5` included: waiting for the author is not a rejection), green = all attached requests are `completed`. `abandoned` contributes nothing.
 - **Rows subscribe with `useSyncExternalStore`** and resolve in an effect, so nothing is fetched during render and collapsed blocks (which unmount their rows) fetch nothing. Clicking the marker opens the most relevant request (rejected → open → landed).
-- No setting gates the feature yet: the extra relations make the work item response roughly 35 % larger (measured on 200 open bugs).
+- **`showWorkItemExtraInfo` gates both new indicators** (Appearance, on by default): with it off neither the marker nor the children counter is mounted, so neither `PullRequestStates.ensure` nor `WorkItemChildren.ensure` runs. The relations are still fetched: `$expand: "all"` is what keeps `_links` (html url, type icon) and makes the response roughly 35 % larger (measured on 200 open bugs).
 
 Covered by `src/__tests__/pr-indicator.test.ts` and `src/__tests__/pr-indicator-row.test.tsx`.
+
+## Work Item Children Counter (FL-72)
+
+A work item with children shows a compact list icon with `3/5`: closed children out of all children. An item without children, or whose children are all in the `Removed` category, shows nothing.
+
+Rules that matter:
+
+- **The indicators are a flex row inside the title cell, not a column of their own.** `.wi-title-row` holds `.wi-title-body` (`flex: 1; min-width: 0`) and `.wi-row-indicators` (`flex: none`), so the badges sit at the right edge just before the status and are centred against a title of any number of lines. `.wi-row-indicators:empty` is `display: none`, so a row without badges gives that width back to the title. A real `<td>` cannot do that: a column reserves its widest badge in every row, and empty indicator cells took the width from the title. On a card both sit in `.wi-card-actions`, before the status.
+- **Two colours only, like the PR comments counter.** The counter keeps the text colour while anything is open and turns green (`wi-children-green`, the same palette entry as `pr-comments-green`: `#689473`, `rgb(146, 199, 146)` in dark, `#93a56b` in Shire, `#879a39` in Flexoki) when every child is closed.
+- **The child ids come for free.** The parent response is already expanded with relations for the PR marker, so `parseChildIds` only reads `System.LinkTypes.Hierarchy-Forward` links; `System.LinkTypes.Hierarchy-Reverse` (the parent), `Related` links and duplicates are skipped.
+- **The counter is about the state of children, which the parent does not carry.** `workItem.getChildren` asks `workitemsbatch` for `System.State`, `System.WorkItemType`, `System.Title` and `System.TeamProject` only: no relations, roughly 300 bytes per child (measured: 91 children = 27 KB, 45 children = 13 KB). Blocks without children cost nothing.
+- **Closed is a state *category*, not a name.** `Resolved` and `Completed` count as closed, `Removed` is not counted at all, `Proposed`/`InProgress` stay open. This server renames states freely (`Ready for Review`, `Paused`, and `False Positive`/`Ignored` which are `Removed` ones), so a name list would be wrong; the categories come from `_apis/wit/workItemTypes/{type}` of the child, cached per href for the session.
+- **A field-restricted batch carries no project in its `url`.** The type url is built from `System.TeamProject` of the child plus its type: `{collection}/{project}/_apis/wit/workItemTypes/{type}` (that is why the project is one of the four requested fields). `workItemType.getByHref` adds the `api-version` that `_links` hrefs lack.
+- **One request for the whole commit.** `WorkItemChildren.ensure` queues the children of every mounted row and flushes them on the next microtask, one `workitemsbatch` per account and collection (chunked at 200 by the loader). States are cached for 5 minutes and a failed batch is retried after 60 seconds; a child that no longer comes back is written as removed, so a deleted child cannot hold the counter.
+- **Rows subscribe with `useSyncExternalStore`** and resolve in an effect, like the PR marker; the effect depends on the `WorkItem` instance, which is recreated by every refresh, so the counter re-checks once per refresh round while `ensure` skips what is still fresh.
+- **A status change must not drop the counter.** `updateState` copies `childIds` from the previous instance, because the PATCH response has no relations.
+- **The counter has no click of its own.** This server's work item form ignores tab parameters (a live probe of `#Links`, `?tab=Links`, `?tabs=Links`, `?tabId=Links`, `?_a=edit&tab=Links` and path variants always landed on Details, and the form keeps the selected tab server-side, not in web storage), so the item cannot be opened on its Links tab; without that a click would only duplicate the row link. Clicks bubble to the row, which clears its unread mark as for any other click.
+- The hint lists the children, open ones first, five lines plus `and N more`; titles are shortened to 70 characters.
+
+Covered by `src/__tests__/children-counter.test.ts` and `src/__tests__/children-counter-row.test.tsx`.
 
 ## Color Schemes
 

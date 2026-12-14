@@ -16,6 +16,7 @@ import { Id } from "./id";
 import { IterationPath } from "./iteration-path";
 import { Status } from "./status";
 import { WorkItemPrIndicator } from "./pr-indicator";
+import { WorkItemChildrenCounter } from "./children-counter";
 import { useDataStore } from "../../zustand/data";
 import { useSettingsStore } from "../../zustand/settings";
 
@@ -28,6 +29,7 @@ interface IProps {
 
 export function WorkItemRow(props: IProps) {
     const showUnreads = useSettingsStore((state) => state.showUnreads);
+    const showWorkItemExtraInfo = useSettingsStore((state) => state.showWorkItemExtraInfo);
     const changesCollection = useDataStore((state) => state.changesCollection);
     const setChangesCollectionItem = useDataStore((state) => state.setChangesCollectionItem);
 
@@ -178,21 +180,38 @@ export function WorkItemRow(props: IProps) {
                 <WorkItemRowContextMenu menu={menu} query={props.query} workItem={item} onUpdate={props.onUpdate} />
             </Table.Cell>
             <Table.Cell>
-                {getListIndicator()}
-                <WorkItemPrIndicator workItem={item} accountId={props.query.accountId} />
-                <IterationPath item={item} />
-                <span title={item.requestNumber}>{item.requestNumber ? <Icon name="phone volume" /> : <></>}</span>
-                <span>{tags}</span>
-                <Link className={"WorkItemLink " + (hasChanges ? "hasChangesText" : "")} href={item.url}>
-                    <HighlightenText text={item.titleFull} />
-                </Link>
-                {!!fullNote && (
-                    <span className="wi-note-wrapper" title={s("localNoteHint") + ": " + fullNote}>
-                        <Label basic color={noteColor as TColor} size="mini">
-                            {getNote()}
-                        </Label>
+                {/*
+                    a flex row, not a column of its own: a table column reserves its widest badge in
+                    every row and would take that width from the title even when the row has none.
+                    The badges are centred against a title of any number of lines, and an empty
+                    badge block is hidden (`:empty`) so it takes no space at all.
+                */}
+                <div className="wi-title-row">
+                    <span className="wi-title-body">
+                        {getListIndicator()}
+                        <IterationPath item={item} />
+                        <span title={item.requestNumber}>
+                            {item.requestNumber ? <Icon name="phone volume" /> : <></>}
+                        </span>
+                        <span>{tags}</span>
+                        <Link className={"WorkItemLink " + (hasChanges ? "hasChangesText" : "")} href={item.url}>
+                            <HighlightenText text={item.titleFull} />
+                        </Link>
+                        {!!fullNote && (
+                            <span className="wi-note-wrapper" title={s("localNoteHint") + ": " + fullNote}>
+                                <Label basic color={noteColor as TColor} size="mini">
+                                    {getNote()}
+                                </Label>
+                            </span>
+                        )}
                     </span>
-                )}
+                    {showWorkItemExtraInfo && (
+                        <span className="wi-row-indicators">
+                            <WorkItemPrIndicator workItem={item} accountId={props.query.accountId} />
+                            <WorkItemChildrenCounter workItem={item} accountId={props.query.accountId} />
+                        </span>
+                    )}
+                </div>
             </Table.Cell>
             <Table.Cell collapsing>
                 <Status workItem={item} query={props.query} onUpdate={props.onUpdate} />

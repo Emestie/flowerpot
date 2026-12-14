@@ -463,8 +463,11 @@ describe("work-item loaders", () => {
         const { loader, urls, inits } = fakeLoader(() => makeWorkItemResponse(5));
         const query = makeQuery("acc1", "Collection2020", { queryId: "q-upd-1" });
         const workItem = makeWorkItem(query, { id: 5 });
+        //the patch response carries no relations, both the pull requests and the children must survive
+        workItem.prRefs = [{ projectId: "p", repoId: "r", prId: 1 }];
+        workItem.childIds = [7, 8];
 
-        await createWorkItemLoaders(
+        const updated = await createWorkItemLoaders(
             makeParams(() => ON_PREM_URL),
             loader,
             createWorkItemTypeLoaders(loader)
@@ -474,6 +477,62 @@ describe("work-item loaders", () => {
         expect(inits[0].method).toBe("PATCH");
         expect(inits[0].contentType).toBe("application/json-patch+json");
         expect(JSON.parse(inits[0].body)).toEqual([{ op: "add", path: "/fields/System.State", value: "Done" }]);
+        expect(updated.prRefs).toEqual([{ projectId: "p", repoId: "r", prId: 1 }]);
+        expect(updated.childIds).toEqual([7, 8]);
+    });
+
+    it("reads the children with a few fields instead of whole work items", async () => {
+        const { loader, urls, inits } = fakeLoader(() => ({
+            value: [
+                {
+                    id: 11,
+                    url: "https://tfs/tfs/Collection2020/_apis/wit/workItems/11",
+                    fields: {
+                        "System.State": "Closed",
+                        "System.WorkItemType": "Task",
+                        "System.Title": "Child",
+                        "System.TeamProject": "EOSPlatform",
+                    },
+                },
+            ],
+        }));
+
+        const children = await createWorkItemLoaders(
+            makeParams(() => ON_PREM_URL),
+            loader,
+            createWorkItemTypeLoaders(loader)
+        ).getChildren("Collection2020", [11, 11, 12]);
+
+        expect(urls[0]).toBe("Collection2020/_apis/wit/workitemsbatch?api-version=5.1");
+        expect(inits[0].method).toBe("POST");
+        expect(JSON.parse(inits[0].body)).toEqual({
+            ids: [11, 12],
+            fields: ["System.State", "System.WorkItemType", "System.Title", "System.TeamProject"],
+        });
+        expect(children).toEqual([{ id: 11, state: "Closed", type: "Task", title: "Child", project: "EOSPlatform" }]);
+    });
+
+    it("chunks more than 200 children and asks nothing for an empty list", async () => {
+        const { loader, urls, inits } = fakeLoader((url, options) => {
+            const { ids } = JSON.parse(options.body);
+            return { value: ids.map((id: number) => ({ id, fields: {} })) };
+        });
+        const api = createWorkItemLoaders(
+            makeParams(() => ON_PREM_URL),
+            loader,
+            createWorkItemTypeLoaders(loader)
+        );
+
+        expect(await api.getChildren("Collection2020", [])).toEqual([]);
+        expect(urls).toHaveLength(0);
+
+        const ids = Array.from({ length: 201 }, (_, i) => i + 1);
+        const children = await api.getChildren("Collection2020", ids);
+
+        expect(urls).toHaveLength(2);
+        expect(JSON.parse(inits[0].body).ids).toHaveLength(200);
+        expect(JSON.parse(inits[1].body).ids).toEqual([201]);
+        expect(children).toHaveLength(201);
     });
 });
 
@@ -510,5 +569,25 @@ describe("work-item-type loader", () => {
 
         expect(type).toBeUndefined();
         expect(urls).toEqual([]);
+    });
+
+    it("reads a type by href, adding the api-version the link lacks and caching it", async () => {
+        const href = `${CLOUD_URL}${PROJECT_NAME}/_apis/wit/workItemTypes/Task`;
+        const { loader, urls } = fakeLoader(() => ({ name: "Task", states: [] }));
+
+        const api = createWorkItemTypeLoaders(loader);
+        await api.getByHref(href);
+        await api.getByHref(href);
+
+        expect(urls).toEqual([href + "?api-version=5.1"]);
+    });
+
+    it("keeps an api-version that the href already carries", async () => {
+        const href = `${CLOUD_URL}${PROJECT_NAME}/_apis/wit/workItemTypes/Task?api-version=7.0`;
+        const { loader, urls } = fakeLoader(() => ({ name: "Task", states: [] }));
+
+        await createWorkItemTypeLoaders(loader).getByHref(href);
+
+        expect(urls).toEqual([href]);
     });
 });
