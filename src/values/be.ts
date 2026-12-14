@@ -310,6 +310,9 @@ const be: LocalizedStrings = {
     prIndicatorHint: "Пулаў-запыты, прымацаваныя да гэтай задачы",
     prIndicatorMore: "і яшчэ {count}",
 
+    wiBranchHint: "Галіны, прымацаваныя да гэтай задачы",
+    wiBranchMore: "і яшчэ {count}",
+
     wiChildrenHint: "Даччыныя працоўныя элементы",
     wiChildrenMore: "і яшчэ {count}",
 

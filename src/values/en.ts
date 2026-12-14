@@ -310,6 +310,9 @@ const en = {
     prIndicatorHint: "Pull requests attached to this work item",
     prIndicatorMore: "and {count} more",
 
+    wiBranchHint: "Branches attached to this work item",
+    wiBranchMore: "and {count} more",
+
     wiChildrenHint: "Child work items",
     wiChildrenMore: "and {count} more",
 

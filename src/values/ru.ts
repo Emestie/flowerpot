@@ -312,6 +312,9 @@ const ru: LocalizedStrings = {
     prIndicatorHint: "Пулл-реквесты, прикрепленные к этой задаче",
     prIndicatorMore: "и еще {count}",
 
+    wiBranchHint: "Ветки, прикрепленные к этой задаче",
+    wiBranchMore: "и еще {count}",
+
     wiChildrenHint: "Дочерние рабочие элементы",
     wiChildrenMore: "и еще {count}",
 

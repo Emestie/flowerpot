@@ -1,4 +1,10 @@
-import { CHILD_LINK_TYPE, IPullRequestRef, IResponseWorkItem, IWorkItemRelation } from "../modules/api-client/types";
+import {
+    CHILD_LINK_TYPE,
+    IBranchRef,
+    IPullRequestRef,
+    IResponseWorkItem,
+    IWorkItemRelation,
+} from "../modules/api-client/types";
 import { IWorkItemType } from "../modules/api-client/types/work-item-type";
 import { Query } from "./query";
 import { ItemsCommon } from "../helpers/ItemsCommon";
@@ -42,6 +48,8 @@ export class WorkItem {
     requestNumber: string | undefined;
     /** Pull requests attached to the item, read from the relations of the response. */
     prRefs: IPullRequestRef[];
+    /** Git branches attached to the item, read from the relations of the response. */
+    branchRefs: IBranchRef[];
     /** Ids of the direct children of the item, read from the relations of the response. */
     childIds: number[];
 
@@ -92,6 +100,7 @@ export class WorkItem {
         this.requestNumber =
             fields["Custom.RequestNumber"] || fields["Custom.f21f0e34-49b2-4aac-b6a3-56ced21e1fcd"] || undefined;
         this.prRefs = parsePullRequestRefs(resp.relations);
+        this.branchRefs = parseBranchRefs(resp.relations);
         this.childIds = parseChildIds(resp.relations);
 
         if (query.queryId.startsWith("___permawatch")) {
@@ -182,6 +191,57 @@ export function parsePullRequestRefs(relations: IWorkItemRelation[] | undefined)
     }
 
     return refs;
+}
+
+const BRANCH_LINK_PREFIX = "vstfs:///Git/Ref/";
+
+/**
+ * Reads the git branches attached to the work item out of its relations.
+ * Returns `[]` when the response was not expanded with relations.
+ *
+ * The url is `vstfs:///Git/Ref/{project}%2F{repo}%2FGB{branch}`; only the two separators are
+ * escaped, so the branch name keeps its own slashes (`GBm/vuln26`). Tags (`GT...`), commits and
+ * pull requests share the `vstfs:///Git/` shape and are skipped.
+ */
+export function parseBranchRefs(relations: IWorkItemRelation[] | undefined): IBranchRef[] {
+    if (!relations?.length) return [];
+
+    const refs: IBranchRef[] = [];
+    const seen = new Set<string>();
+
+    for (const relation of relations) {
+        const url = relation?.url;
+        if (!url || url.slice(0, BRANCH_LINK_PREFIX.length).toLowerCase() !== BRANCH_LINK_PREFIX.toLowerCase()) {
+            continue;
+        }
+
+        const parts = url.slice(BRANCH_LINK_PREFIX.length).split(/%2f/i);
+        if (parts.length < 3) continue;
+
+        //everything after the second separator is the artifact id, the branch name included
+        const artifact = decodeArtifact(parts.slice(2).join("/"));
+        if (artifact.slice(0, 2).toUpperCase() !== "GB") continue;
+
+        const name = artifact.slice(2);
+        if (!name) continue;
+
+        const key = `${parts[0].toLowerCase()}|${parts[1].toLowerCase()}|${name.toLowerCase()}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+
+        refs.push({ projectId: parts[0], repoId: parts[1], name });
+    }
+
+    return refs;
+}
+
+/** A branch name may be percent-encoded (spaces, non-latin letters); an invalid escape must not throw. */
+function decodeArtifact(artifact: string): string {
+    try {
+        return decodeURIComponent(artifact);
+    } catch {
+        return artifact;
+    }
 }
 
 /**

@@ -394,6 +394,12 @@ td.workItemKeyword {
     color: var(--wi-pinned-color);
 }
 
+/* a branch has no page of its own, so the marker never gets the pointer or a colour of its own */
+.wi-branch {
+    margin-right: 4px;
+    color: inherit;
+}
+
 .wiIndicatorPr {
     margin-right: 4px;
     cursor: pointer;

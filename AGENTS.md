@@ -115,7 +115,7 @@ Covered by `src/__tests__/permawatch.test.tsx`.
 
 ## Work Item Pull Request Indicator (FL-12)
 
-A work item row/card shows a small branch marker at the right edge of the title cell, before the status (see FL-72), coloured by the pull requests attached to it: green when every attached request has landed, yellow while one is still open, red when one is rejected. Abandoned requests are ignored, and the worst state wins.
+A work item row/card shows a small pull request marker at the right edge of the title cell, before the status (see FL-72), coloured by the pull requests attached to it: green when every attached request has landed, yellow while one is still open, red when one is rejected. Abandoned requests are ignored, and the worst state wins.
 
 Rules that matter:
 
@@ -124,7 +124,8 @@ Rules that matter:
 - **States come from a shared cache, not from per-row requests.** `PullRequestStates` is seeded for free by `usePullRequestsLoader` with the list the PR block already fetched (active requests of enabled projects); only requests it does not know are fetched by `getByRef` (project/repo guids, ~12 KB). Completed and abandoned states are memoised for the session, an active one is refreshed after 5 minutes, a failed one retried after 60.
 - **Colours:** red = an attached request has a `-10` vote, yellow = a request is still `active` (`-5` included: waiting for the author is not a rejection), green = all attached requests are `completed`. `abandoned` contributes nothing.
 - **Rows subscribe with `useSyncExternalStore`** and resolve in an effect, so nothing is fetched during render and collapsed blocks (which unmount their rows) fetch nothing. Clicking the marker opens the most relevant request (rejected → open → landed).
-- **`showWorkItemExtraInfo` gates both new indicators** (Appearance, on by default): with it off neither the marker nor the children counter is mounted, so neither `PullRequestStates.ensure` nor `WorkItemChildren.ensure` runs. The relations are still fetched: `$expand: "all"` is what keeps `_links` (html url, type icon) and makes the response roughly 35 % larger (measured on 200 open bugs).
+- **The icon is the one of the pull request block header** (`level up alternate`), not a branch icon: the branch glyph now belongs to the attached-branch marker, and one glyph on both made the request marker read as "this item has a branch".
+- **`showWorkItemExtraInfo` gates all three indicators** (Appearance, on by default): with it off none of the markers is mounted, so neither `PullRequestStates.ensure` nor `WorkItemChildren.ensure` runs. The relations are still fetched: `$expand: "all"` is what keeps `_links` (html url, type icon) and makes the response roughly 35 % larger (measured on 200 open bugs).
 
 Covered by `src/__tests__/pr-indicator.test.ts` and `src/__tests__/pr-indicator-row.test.tsx`.
 
@@ -134,7 +135,7 @@ A work item with children shows a compact list icon with `3/5`: closed children 
 
 Rules that matter:
 
-- **The indicators are a flex row inside the title cell, not a column of their own.** `.wi-title-row` holds `.wi-title-body` (`flex: 1; min-width: 0`) and `.wi-row-indicators` (`flex: none`), so the badges sit at the right edge just before the status and are centred against a title of any number of lines. `.wi-row-indicators:empty` is `display: none`, so a row without badges gives that width back to the title. A real `<td>` cannot do that: a column reserves its widest badge in every row, and empty indicator cells took the width from the title. On a card both sit in `.wi-card-actions`, before the status.
+- **The indicators are a flex row inside the title cell, not a column of their own.** `.wi-title-row` holds `.wi-title-body` (`flex: 1; min-width: 0`) and `.wi-row-indicators` (`flex: none`), so the badges sit at the right edge just before the status and are centred against a title of any number of lines. `.wi-row-indicators:empty` is `display: none`, so a row without badges gives that width back to the title. A real `<td>` cannot do that: a column reserves its widest badge in every row, and empty indicator cells took the width from the title. The order inside the block is branch → pull request → children. On a card all three sit in `.wi-card-actions`, before the status.
 - **Two colours only, like the PR comments counter.** The counter keeps the text colour while anything is open and turns green (`wi-children-green`, the same palette entry as `pr-comments-green`: `#689473`, `rgb(146, 199, 146)` in dark, `#93a56b` in Shire, `#879a39` in Flexoki) when every child is closed.
 - **The child ids come for free.** The parent response is already expanded with relations for the PR marker, so `parseChildIds` only reads `System.LinkTypes.Hierarchy-Forward` links; `System.LinkTypes.Hierarchy-Reverse` (the parent), `Related` links and duplicates are skipped.
 - **The counter is about the state of children, which the parent does not carry.** `workItem.getChildren` asks `workitemsbatch` for `System.State`, `System.WorkItemType`, `System.Title` and `System.TeamProject` only: no relations, roughly 300 bytes per child (measured: 91 children = 27 KB, 45 children = 13 KB). Blocks without children cost nothing.
@@ -147,6 +148,21 @@ Rules that matter:
 - The hint lists the children, open ones first, five lines plus `and N more`; titles are shortened to 70 characters.
 
 Covered by `src/__tests__/children-counter.test.ts` and `src/__tests__/children-counter-row.test.tsx`.
+
+## Work Item Branch Indicator (FL-211)
+
+A work item with an attached git branch shows a branch icon (`code branch`) in the same indicator block, before the pull request marker. The hint lists the branches, five lines plus `and N more`. The icon has no colour of its own and no click.
+
+Rules that matter:
+
+- **The branches come from the relations, like the pull requests.** `parseBranchRefs` reads `vstfs:///Git/Ref/{project}%2F{repo}%2FGB{branch}`; `GB` marks a branch, `GT` a tag, and commit/PR artifacts share the `vstfs:///Git/` prefix, so the prefix alone is not enough. Only the two separators are escaped, so the branch name keeps its own slashes (`GBm/vuln26` is branch `m/vuln26`); a percent-encoded name is decoded, and an invalid escape must not throw.
+- **The branch icon took over the glyph of the pull request marker** (`code branch`), and the request marker now uses the icon of the pull request block header (`level up alternate`). A single glyph on both made the request marker read as "this item has a branch".
+- **The colour is always the text colour** (black in the light theme, white in the dark one): the marker only says that a branch is attached, it does not describe a state.
+- **No click.** Unlike a pull request, a branch has no page of its own in the app, so there is no handler: a click goes through to the row and clears its unread mark, like the children counter.
+- **A status change must not drop the marker.** `updateState` copies `branchRefs` from the previous instance, because the PATCH response has no relations.
+- **`showWorkItemExtraInfo` gates it** together with the pull request marker and the children counter, and the relations are already fetched for those.
+
+Covered by `src/__tests__/branch-indicator.test.tsx`.
 
 ## Color Schemes
 

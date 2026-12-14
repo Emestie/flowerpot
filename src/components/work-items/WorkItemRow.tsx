@@ -15,6 +15,7 @@ import { WorkItemRowContextMenu } from "./WorkItemRowContextMenu";
 import { Id } from "./id";
 import { IterationPath } from "./iteration-path";
 import { Status } from "./status";
+import { WorkItemBranchIndicator } from "./branch-indicator";
 import { WorkItemPrIndicator } from "./pr-indicator";
 import { WorkItemChildrenCounter } from "./children-counter";
 import { useDataStore } from "../../zustand/data";
@@ -207,6 +208,7 @@ export function WorkItemRow(props: IProps) {
                     </span>
                     {showWorkItemExtraInfo && (
                         <span className="wi-row-indicators">
+                            <WorkItemBranchIndicator workItem={item} />
                             <WorkItemPrIndicator workItem={item} accountId={props.query.accountId} />
                             <WorkItemChildrenCounter workItem={item} accountId={props.query.accountId} />
                         </span>

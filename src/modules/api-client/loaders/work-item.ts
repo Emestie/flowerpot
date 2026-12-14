@@ -86,9 +86,10 @@ export function createWorkItemLoaders(
             const workItemType = await workItemTypeLoaders.getTypeInfo(workItemResponse);
 
             const updated = new WorkItem(workItemResponse, query, workItemType);
-            //the PATCH response carries no relations, so the attached pull requests and the
-            //children would disappear from the row until the next refresh
+            //the PATCH response carries no relations, so the attached pull requests, the branches
+            //and the children would disappear from the row until the next refresh
             updated.prRefs = workItem.prRefs;
+            updated.branchRefs = workItem.branchRefs;
             updated.childIds = workItem.childIds;
 
             return updated;

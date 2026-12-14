@@ -95,7 +95,7 @@ export function WorkItemPrIndicator(props: IProps) {
             onClick={open}
             onDoubleClick={(e) => e.stopPropagation()}
         >
-            <Icon name="code branch" />
+            <Icon name="level up alternate" />
         </span>
     );
 }

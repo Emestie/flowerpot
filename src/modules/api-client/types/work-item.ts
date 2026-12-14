@@ -20,6 +20,19 @@ export interface IPullRequestRef {
     prId: number;
 }
 
+/**
+ * A git branch attached to a work item.
+ *
+ * Azure DevOps links the branch as an artifact: `vstfs:///Git/Ref/{project}%2F{repo}%2FGB{branch}`,
+ * where the project and the repository are guids and `GB` marks a branch (a tag carries `GT`).
+ * The branch name itself may contain slashes, which is why only the two separators are escaped.
+ */
+export interface IBranchRef {
+    projectId: string;
+    repoId: string;
+    name: string;
+}
+
 export interface IResponseWorkItem {
     id: number;
     rev: number;
