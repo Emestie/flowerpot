@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="200" viewBox="0 0 800 200" role="img" aria-labelledby="begonia-title begonia-desc">
+  <title id="begonia-title">Begonia</title>
+  <desc id="begonia-desc">A bronze-green begonia with rose-pink blossoms growing in a clay pot on a deep wine background.</desc>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1a0a13"/>
+      <stop offset=".42" stop-color="#341326"/>
+      <stop offset=".72" stop-color="#240e1a"/>
+      <stop offset="1" stop-color="#150810"/>
+    </linearGradient>
+
+    <radialGradient id="glow" cx="400" cy="182" r="265" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ef85a6" stop-opacity=".24"/>
+      <stop offset=".48" stop-color="#c2507c" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#c2507c" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="groundShadow" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#0b0308" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#0b0308" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="baseShade" cx=".5" cy=".5" r=".5">
+      <stop stop-color="#12060c" stop-opacity=".5"/>
+      <stop offset=".7" stop-color="#12060c" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#12060c" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="pot" x1="369" y1="0" x2="431" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d9865a"/>
+      <stop offset=".3" stop-color="#c46e46"/>
+      <stop offset=".72" stop-color="#a2532d"/>
+      <stop offset="1" stop-color="#7a3b1f"/>
+    </linearGradient>
+
+    <linearGradient id="potRim" x1="362" y1="0" x2="438" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e8a077"/>
+      <stop offset=".34" stop-color="#cd7d55"/>
+      <stop offset=".74" stop-color="#ac5c36"/>
+      <stop offset="1" stop-color="#874325"/>
+    </linearGradient>
+
+    <!-- Leaf geometry: base at (0,0), rounded tip at (0,-112), one side is broader than the other -->
+    <path id="leafBody" d="M0 0C-13 -7 -26 -24 -29 -43C-32 -57 -26 -70 -30 -83C-34 -96 -20 -108 -2 -112C13 -114 26 -102 28 -87C31 -72 23 -59 26 -45C29 -29 14 -8 0 0Z"/>
+    <g id="leafVeins" fill="none" stroke-width="1.2" stroke-linecap="round">
+      <path d="M0 -4C-1 -34 -1 -70 1 -104"/>
+      <path d="M0 -22C-7 -31 -15 -44 -21 -58"/>
+      <path d="M1 -22C7 -30 14 -40 20 -52"/>
+      <path d="M0 -44C-6 -53 -13 -66 -18 -80"/>
+      <path d="M1 -44C6 -53 12 -64 17 -76"/>
+      <path d="M0 -66C-4 -74 -9 -85 -12 -95"/>
+      <path d="M1 -66C5 -74 9 -83 12 -92"/>
+    </g>
+
+    <clipPath id="leafClip">
+      <path d="M0 0C-13 -7 -26 -24 -29 -43C-32 -57 -26 -70 -30 -83C-34 -96 -20 -108 -2 -112C13 -114 26 -102 28 -87C31 -72 23 -59 26 -45C29 -29 14 -8 0 0Z"/>
+    </clipPath>
+
+    <linearGradient id="lgDark" x1="0" y1="1" x2=".35" y2="0">
+      <stop offset="0" stop-color="#2b1220"/>
+      <stop offset=".45" stop-color="#3d1c26"/>
+      <stop offset="1" stop-color="#4a2630"/>
+    </linearGradient>
+
+    <linearGradient id="lgMid" x1="0" y1="1" x2=".35" y2="0">
+      <stop offset="0" stop-color="#14302a"/>
+      <stop offset=".5" stop-color="#255039"/>
+      <stop offset="1" stop-color="#356b48"/>
+    </linearGradient>
+
+    <linearGradient id="lgFront" x1="0" y1="1" x2=".35" y2="0">
+      <stop offset="0" stop-color="#1b3c2d"/>
+      <stop offset=".46" stop-color="#2f6244"/>
+      <stop offset="1" stop-color="#478a58"/>
+    </linearGradient>
+
+    <linearGradient id="petal" x1="0" y1="1" x2=".4" y2="0">
+      <stop offset="0" stop-color="#d4577f"/>
+      <stop offset=".5" stop-color="#ec83a2"/>
+      <stop offset="1" stop-color="#f8b4c6"/>
+    </linearGradient>
+
+    <path id="petalBody" d="M0 0C-4.2 -2.8 -6.2 -8 -4.6 -12C-3.2 -15.4 3.2 -15.4 4.6 -12C6.2 -8 4.2 -2.8 0 0Z"/>
+
+    <!-- Leaf variants -->
+    <g id="leafDark">
+      <use href="#leafBody" fill="url(#lgDark)" stroke="#20090f" stroke-opacity=".6"/>
+      <g clip-path="url(#leafClip)">
+        <ellipse cx="6" cy="-72" rx="16" ry="34" transform="rotate(-14 6 -72)" fill="#8a3f4d" fill-opacity=".18"/>
+      </g>
+      <use href="#leafVeins" stroke="#8a4351" stroke-opacity=".35"/>
+    </g>
+
+    <g id="leafMid">
+      <use href="#leafBody" fill="url(#lgMid)" stroke="#120a14" stroke-opacity=".55"/>
+      <g clip-path="url(#leafClip)">
+        <ellipse cx="-9" cy="-38" rx="8" ry="18" transform="rotate(22 -9 -38)" fill="#a5d4a8" fill-opacity=".16"/>
+        <ellipse cx="12" cy="-58" rx="7" ry="20" transform="rotate(-24 12 -58)" fill="#a5d4a8" fill-opacity=".12"/>
+      </g>
+      <use href="#leafVeins" stroke="#c6e3c4" stroke-opacity=".26"/>
+    </g>
+
+    <g id="leafFront">
+      <use href="#leafBody" fill="url(#lgFront)" stroke="#120a14" stroke-opacity=".5"/>
+      <g clip-path="url(#leafClip)">
+        <ellipse cx="-8" cy="-34" rx="3.6" ry="10" transform="rotate(18 -8 -34)" fill="#dff2d8" fill-opacity=".3"/>
+        <ellipse cx="7" cy="-52" rx="3.2" ry="11" transform="rotate(-20 7 -52)" fill="#dff2d8" fill-opacity=".26"/>
+        <ellipse cx="-6" cy="-74" rx="3" ry="9" transform="rotate(14 -6 -74)" fill="#dff2d8" fill-opacity=".2"/>
+      </g>
+      <use href="#leafVeins" stroke="#d9eecf" stroke-opacity=".38"/>
+      <use href="#leafBody" fill="none" stroke="#7d3a4a" stroke-opacity=".4" stroke-width="1.6"/>
+      <path d="M0 -6C-1 -38 0 -72 1 -104" stroke="#a8d7a2" stroke-opacity=".4" stroke-width="1.5"/>
+    </g>
+
+    <!-- A begonia blossom: four tepals around a golden centre -->
+    <g id="bloom">
+      <use href="#petalBody" fill="url(#petal)" stroke="#a83557" stroke-opacity=".35"/>
+      <use href="#petalBody" fill="url(#petal)" stroke="#a83557" stroke-opacity=".35" transform="rotate(90)"/>
+      <use href="#petalBody" fill="url(#petal)" stroke="#a83557" stroke-opacity=".35" transform="rotate(180)"/>
+      <use href="#petalBody" fill="url(#petal)" stroke="#a83557" stroke-opacity=".35" transform="rotate(270)"/>
+      <circle r="2.7" fill="#f3d071"/>
+      <circle r="1.1" fill="#c39433"/>
+    </g>
+  </defs>
+
+  <rect width="800" height="200" fill="url(#bg)"/>
+  <rect width="800" height="200" fill="url(#glow)"/>
+
+  <!-- Decorative rings -->
+  <g fill="none" stroke="#f3b6c6">
+    <circle cx="400" cy="156" r="142" stroke-opacity=".07"/>
+    <circle cx="400" cy="156" r="200" stroke-opacity=".04"/>
+  </g>
+
+  <!-- Motes -->
+  <g fill="#ffd0dd">
+    <circle cx="176" cy="52" r="2.6" opacity=".16"/>
+    <circle cx="238" cy="132" r="1.8" opacity=".12"/>
+    <circle cx="612" cy="62" r="2.4" opacity=".14"/>
+    <circle cx="668" cy="126" r="1.8" opacity=".11"/>
+    <circle cx="86" cy="106" r="1.4" opacity=".1"/>
+    <circle cx="724" cy="44" r="1.4" opacity=".09"/>
+    <circle cx="316" cy="96" r="1.4" opacity=".1"/>
+    <circle cx="492" cy="92" r="1.2" opacity=".08"/>
+  </g>
+
+  <ellipse cx="400" cy="188" rx="72" ry="8" fill="url(#groundShadow)"/>
+
+  <!-- Begonia -->
+  <g id="begonia" transform="translate(400 144) scale(1.02)">
+    <!-- petioles -->
+    <g stroke="#7c4a52" stroke-width="2.6" stroke-linecap="round" fill="none">
+      <path d="M-2 -2L-20 -8"/>
+      <path d="M2 -2L21 -8"/>
+      <path d="M-1 -2L-32 -4"/>
+      <path d="M1 -2L32 -4"/>
+      <path d="M0 -2L-10 -12"/>
+      <path d="M0 -2L11 -12"/>
+    </g>
+
+    <!-- back, low and splayed -->
+    <use href="#leafDark" transform="translate(-13 -6) rotate(-74) scale(.92 .54)"/>
+    <use href="#leafDark" transform="translate(14 -6) rotate(76) scale(.9 .52)"/>
+    <use href="#leafDark" transform="translate(-12 -9) rotate(-60) scale(.94 .7)"/>
+    <use href="#leafDark" transform="translate(13 -9) rotate(62) scale(.92 .68)"/>
+
+    <!-- back, upper: tall leaves open away from the centre -->
+    <use href="#leafDark" transform="translate(-7 -12) rotate(-42) scale(.98 .88)"/>
+    <use href="#leafDark" transform="translate(8 -12) rotate(44) scale(.96 .86)"/>
+
+    <!-- middle row -->
+    <use href="#leafMid" transform="translate(-18 -7) rotate(-62) scale(.96 .82)"/>
+    <use href="#leafMid" transform="translate(19 -7) rotate(64) scale(.94 .8)"/>
+    <use href="#leafMid" transform="translate(-10 -10) rotate(-30) scale(.99 .95)"/>
+    <use href="#leafMid" transform="translate(11 -10) rotate(32) scale(.97 .93)"/>
+    <use href="#leafMid" transform="translate(0 -9) rotate(-6) scale(.82 .74)"/>
+
+    <!-- front row -->
+    <use href="#leafFront" transform="translate(-6 -6) rotate(-16) scale(.92 .98)"/>
+    <use href="#leafFront" transform="translate(7 -6) rotate(18) scale(.9 .96)"/>
+
+    <!-- flowers sit above the foliage, so they come last -->
+    <g stroke="#8c5560" stroke-width="2.6" stroke-linecap="round" fill="none">
+      <path d="M-3 -12C-7 -40 -11 -70 -14 -94"/>
+      <path d="M6 -12C9 -42 12 -74 15 -102"/>
+      <path d="M-14 -78C-18 -84 -21 -88 -24 -91"/>
+      <path d="M15 -84C19 -91 22 -96 25 -98"/>
+      <path d="M-3 -40C-9 -46 -14 -48 -19 -50"/>
+    </g>
+
+    <g id="flowers">
+      <use href="#bloom" transform="translate(-14 -96) scale(1.12)"/>
+      <use href="#bloom" transform="translate(-25 -90) scale(.76)"/>
+      <use href="#bloom" transform="translate(-4 -82) scale(.7)"/>
+      <use href="#bloom" transform="translate(-20 -50) scale(.62)"/>
+      <use href="#bloom" transform="translate(15 -104) scale(1.24)"/>
+      <use href="#bloom" transform="translate(27 -98) scale(.8)"/>
+      <use href="#bloom" transform="translate(4 -88) scale(.72)"/>
+      <circle cx="-2" cy="-66" r="2.2" fill="#e87795" opacity=".85"/>
+      <circle cx="8" cy="-70" r="1.9" fill="#e87795" opacity=".75"/>
+      <circle cx="-11" cy="-79" r="1.6" fill="#e87795" opacity=".6"/>
+    </g>
+  </g>
+
+  <!-- Pot -->
+  <g>
+    <ellipse cx="400" cy="146" rx="40" ry="9" fill="url(#baseShade)"/>
+    <path d="M369 152h62l-7 32.6c-.6 2.9-3.1 4.4-6 4.4h-36c-2.9 0-5.4-1.5-6-4.4z" fill="url(#pot)"/>
+    <path d="M369 152h13l-6.4 37h-3.6c-2.9 0-5.4-1.5-6-4.4z" fill="#ffffff" opacity=".12"/>
+    <path d="M421 152h10l-7 32.6c-.6 2.9-3.1 4.4-6 4.4h-2.2c2-.6 3.1-2.2 3.5-4.8z" fill="#3a1a0d" opacity=".26"/>
+    <rect x="362" y="138.5" width="76" height="13.5" rx="4.5" fill="url(#potRim)"/>
+    <path d="M367.5 141.4h65" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.7" stroke-linecap="round"/>
+    <rect x="364" y="146.4" width="72" height="5.6" fill="#431f0f" opacity=".13"/>
+    <ellipse cx="400" cy="140.4" rx="30.5" ry="4.4" fill="#33201a"/>
+    <ellipse cx="400" cy="141.7" rx="30.5" ry="3.5" fill="#1b0f0b"/>
+    <circle cx="390" cy="140.8" r=".8" fill="#6b4a32" opacity=".45"/>
+    <circle cx="409" cy="141.6" r=".7" fill="#6b4a32" opacity=".4"/>
+    <circle cx="400" cy="139.8" r=".6" fill="#6b4a32" opacity=".35"/>
+  </g>
+</svg>

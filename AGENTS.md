@@ -332,6 +332,20 @@ macOS builds are not code-signed/notarized, so `electron-updater` cannot install
 - The native "Update Arrived!" notification only fires on `update-downloaded`, so it never triggers on macOS (native notifications are broken on unsigned mac builds anyway — see the Electron version pin section).
 - If the app ever gets signed/notarized, remove the darwin branches in `host/main/src/index.ts` and `src/helpers/platforms/Electron.ts` to restore the standard flow.
 
+## Release Branding (version plants, FL-208)
+
+Every minor release of Flowerpot is named after a plant; patch releases keep the plant of their minor release. The name drives three places and nowhere else: `RELEASE_PLANTS` in `src/helpers/VersionPlants.ts` (keyed by `major.minor`), the art file `public/version-plants/<name in lower case>.svg`, and the release heading of the changelog pages, which `groupChangelogByPlant` decorates as `## 1.1.0 · Begonia` under its own art.
+
+Rules that matter:
+
+- **One art per plant, referenced by file name.** `getReleasePlant` builds the url from the name (`"./version-plants/" + name.toLowerCase().replace(/\s+/g, "-") + ".svg"`), relative to `index.html` because the build uses `base: ""`. A plant without its svg renders a broken hero; `version-plants.test.ts` asserts that every entry of the map has one.
+- **The art is the banner of the changelog run, not of the version.** `InfoView` puts the hero above the run of releases that share a plant and writes the name on the oldest release of that run, so a patch never repeats it.
+- **Versions the map does not cover are rendered without branding**, and that must stay quiet: no name, no hero, no placeholder.
+- **A release ritual, in this order:** bump `version` in `package.json` and both entries of `package-lock.json`, move every entry of the previous, not yet shipped heading into the new `## X.Y.0` section of `public/info-pages/changelog.{en,ru,be}.md`, add the plant to `RELEASE_PLANTS`, and ship `public/version-plants/<plant>.svg`. 1.0 was *Aglaonema*, 1.1 is *Begonia*.
+- **An unreleased patch heading disappears.** The shipped changelog is the list of what users have, and that is the latest git tag: when 1.0.2 was never tagged, all of its notes (the resolved comments counter fix included) moved into 1.1.0 and `## 1.0.2` was dropped. A heading stays only for a version that was actually released.
+
+Covered by `src/__tests__/version-plants.test.ts`.
+
 ## Notes
 
 - Electron main process uses CommonJS output (Vite CJS format)

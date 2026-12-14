@@ -1,4 +1,4 @@
-## 1.0.2
+## 1.1.0
 
 - hierarchical ("tree") queries are now shown as a tree: rows are nested by their level, a click on the arrow opens and closes a level, and a big query loads only the levels you open instead of all of its items at once
 - work items now show a marker of the pull requests attached to them: green when all of them have landed, yellow while at least one is still in review, red when one is rejected; clicking the marker opens the most relevant pull request
