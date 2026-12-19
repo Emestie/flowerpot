@@ -167,8 +167,9 @@ export function resetStores() {
         },
         openByIdLastAccountId: undefined,
         openByIdLastCollection: undefined,
+        showWorkItemExtraInfo: true,
     });
-    useDataStore.setState({ workItems: [], changesCollection: {}, prChangesCollection: {} });
+    useDataStore.setState({ workItems: [], hierarchies: {}, changesCollection: {}, prChangesCollection: {} });
     useCredentialsModeStore.setState({ selectedAccoundId: null });
     localStorage.clear();
 }

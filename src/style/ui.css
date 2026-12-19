@@ -258,6 +258,10 @@ h6 {
     --wi-negative-color: #9f3a38;
     --wi-negative-bg: #fff0f0;
 
+    --wi-pr-rejected-color: #db2828;
+    --wi-pr-active-color: #f2b10a;
+    --wi-pr-landed-color: #21ba45;
+
     --pr-branch-label-color: #689473;
 }
 
@@ -388,6 +392,95 @@ td.workItemKeyword {
 
 .wiIndicatorPinned {
     color: var(--wi-pinned-color);
+}
+
+/* a branch has no page of its own, so the marker never gets the pointer or a colour of its own */
+.wi-branch {
+    margin-right: 4px;
+    color: inherit;
+}
+
+.wiIndicatorPr {
+    margin-right: 4px;
+    cursor: pointer;
+}
+
+.wiIndicatorPrRejected {
+    color: var(--wi-pr-rejected-color, #db2828);
+}
+
+.wiIndicatorPrActive {
+    color: var(--wi-pr-active-color, #f2b10a);
+}
+
+.wiIndicatorPrLanded {
+    color: var(--wi-pr-landed-color, #21ba45);
+}
+
+.wi-title-row {
+    display: flex;
+    align-items: center;
+}
+
+.wi-title-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wi-row-indicators {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+}
+
+/* an empty block must not take width from the title */
+.wi-row-indicators:empty {
+    display: none;
+}
+
+.wi-children {
+    margin-right: 4px;
+    white-space: nowrap;
+    /*a step smaller than the branch and pull request markers, icon included*/
+    font-size: 0.8em;
+}
+
+/* A hierarchical query indents a row under its parent and folds the children of a parent.
+   The indent and the fold control live inside the id cell, because a table column is as wide
+   for every row; a row without children keeps an empty slot of the same width. */
+.wi-tree-indent {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+.wi-tree-id {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.wi-tree-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 1.2em;
+    margin-right: 0.1em;
+    opacity: 0.65;
+}
+
+.wi-tree-toggle:hover {
+    opacity: 1;
+}
+
+.wi-tree-toggle:not(.wi-tree-toggle-empty) {
+    cursor: pointer;
+}
+
+.wi-children-green {
+    color: #689473;
 }
 
 .hasChangesText {
@@ -628,6 +721,27 @@ a.url-link {
     margin-bottom: 0;
 }
 
+/* The header is one row of two parts: the caption on the left and the actions/filters on the
+   right. The parts wrap onto separate lines when they cannot share one, and the right part
+   wraps its own buttons inside whatever width it was given (a query with 15 type and status
+   filters used to be wider than the header and simply overflowed it). */
+.collapsible-header .dynamic-flex-wrap {
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 8px;
+}
+
+.collapsible-header-main {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.collapsible-header-side {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-left: auto;
+}
+
 .collapsible-subcaption {
     color: gray;
 }
@@ -751,6 +865,13 @@ a.url-link {
     line-height: 1.35;
 }
 
+/* the build timestamp the banner showed before 1.0.0, kept quieter than the version */
+.whatsnew-build-time {
+    font-size: 0.85em;
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
 .whatsnew-plant-art {
     flex: 0 0 auto;
     width: 200px;
@@ -840,15 +961,20 @@ a.url-link {
 .right-block-pr {
     display: flex;
     flex-direction: row-reverse;
+    flex-wrap: wrap;
     align-items: baseline;
     gap: 6px;
+    row-gap: 4px;
 }
 
 .right-block-wi {
     display: flex;
     flex-direction: row-reverse;
-    align-items: flex-end;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
     gap: 6px;
+    row-gap: 4px;
 }
 
 .pr-refresh-link {
@@ -1123,14 +1249,6 @@ nav {
 /* ── Media queries ── */
 
 @media (max-width: 790px) {
-    .dynamic-flex-wrap {
-        flex-wrap: wrap;
-    }
-
-    .collapsible-header .dynamic-flex-wrap {
-        row-gap: 8px;
-    }
-
     .collapsible-header {
         margin-bottom: 8px;
     }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getApi } from "../api/client";
 import Differences from "../helpers/Differences";
+import PullRequestStates from "../helpers/PullRequestStates";
 import { Timers } from "../helpers/Timers";
 import { Project } from "../models/project";
 import { PullRequest } from "../models/pull-request";
@@ -33,6 +34,8 @@ export function usePullRequestsLoader(
                 : await getApi(accountId).pullRequest.getByProjects(projects.filter((p) => p.enabled));
             if (loadId !== loadIdRef.current) return;
             setAllPullRequests(allPRs);
+            //the work item rows read the state of their attached pull requests from here
+            PullRequestStates.seed(accountId, allPRs);
             Differences.putPRs(accountId, allPRs);
             setErrorMessage(null);
         } catch (e: any) {

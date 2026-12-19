@@ -305,6 +305,22 @@ const ru: LocalizedStrings = {
     prMergeConflicts: "Конфликт",
     groupPrFilter: "Командные",
 
+    prIndicatorMerged: "влит",
+    prIndicatorActive: "на ревью",
+    prIndicatorRejected: "отклонен",
+    prIndicatorAbandoned: "отменен",
+    prIndicatorHint: "Пулл-реквесты, прикрепленные к этой задаче",
+    prIndicatorMore: "и еще {count}",
+
+    wiBranchHint: "Ветки, прикрепленные к этой задаче",
+    wiBranchMore: "и еще {count}",
+
+    wiChildrenHint: "Дочерние рабочие элементы",
+    wiChildrenMore: "и еще {count}",
+
+    wiTreeCollapseHint: "Свернуть дочерние элементы",
+    wiTreeExpandHint: "Развернуть дочерние элементы",
+
     showPublicQueries: "Показывать общие запросы",
 
     addQueryByUrl: "Добавить по URL",
@@ -316,6 +332,7 @@ const ru: LocalizedStrings = {
 
     enableIterationColors: "Использовать цветовую раскраску Iteration Path",
     enableQueryColorCode: "Использовать цветовое кодирование в заголовках запросов",
+    showWorkItemExtraInfo: "Показывать дополнительную информацию о рабочих элементах (пулл-реквесты, дочерние)",
 
     expandCollapseAll: "Свернуть/развернуть все",
 

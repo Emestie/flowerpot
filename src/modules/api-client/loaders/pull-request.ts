@@ -3,7 +3,14 @@ import { Project } from "../../../models/project";
 import { PullRequest } from "../../../models/pull-request";
 import { IApiClientParams } from "../create";
 import { Loader } from "../loader";
-import { IHierarchyQueryResponse, IPullRequestStats, IResponsePullRequest, IValue } from "../types";
+import {
+    Errorful,
+    IHierarchyQueryResponse,
+    IPullRequestRef,
+    IPullRequestStats,
+    IResponsePullRequest,
+    IValue,
+} from "../types";
 import { IPullRequestThread } from "../types/thread";
 
 export function createPullRequestLoaders(params: IApiClientParams, loader: Loader) {
@@ -48,6 +55,24 @@ export function createPullRequestLoaders(params: IApiClientParams, loader: Loade
                 )
                 .sort((a, b) => b.id - a.id);
         },
+        /**
+         * Resolves a pull request attached to a work item.
+         *
+         * The work item only stores the artifact link (`vstfs:///Git/PullRequestId/{project}%2F{repo}%2F{pr}`),
+         * so this is the single request that turns it into a status and a reviewer list. Azure DevOps
+         * accepts the project guid as the project segment, which the artifact link already provides.
+         */
+        async getByRef(collectionName: string, ref: IPullRequestRef): Promise<PullRequest> {
+            const response = await loader<IResponsePullRequest & Errorful>(
+                `${collectionName}/${ref.projectId}/_apis/git/repositories/${ref.repoId}/pullRequests/${ref.prId}?api-version=7.1`
+            );
+
+            if (response?.message && response.errorCode !== undefined) {
+                throw new Error(response.message);
+            }
+
+            return new PullRequest(response, collectionName, params.getAccountId(), 0);
+        },
         async getCommentsCount(pullRequest: PullRequest): Promise<{ resolved: number; total: number }> {
             const threadsResult = await loader<{ value: IPullRequestThread[] }>(
                 `${pullRequest.collectionName}/${pullRequest.projectName}/_apis/git/repositories/${pullRequest.repoId}/pullRequests/${pullRequest.id}/threads?api-version=7.0`
@@ -56,7 +81,7 @@ export function createPullRequestLoaders(params: IApiClientParams, loader: Loade
             const threads = threadsResult.value.filter((x) => !x.isDeleted);
 
             const allWithStatus = threads.filter((th) => !!th.status).length;
-            const allResolved = threads.filter((th) => th.status === "fixed" || th.status === "closed").length;
+            const allResolved = threads.filter((th) => isResolvedThreadStatus(th.status)).length;
 
             return { resolved: allResolved, total: allWithStatus };
         },
@@ -85,4 +110,15 @@ export function createPullRequestLoaders(params: IApiClientParams, loader: Loade
             return stats;
         },
     };
+}
+
+/**
+ * Azure DevOps closes a comment thread with any of these statuses, so all of them count as resolved.
+ * `active` and `pending` are the ones that still wait for an answer and stay unresolved.
+ */
+const RESOLVED_THREAD_STATUSES = ["fixed", "wontfix", "closed", "bydesign"];
+
+/** The API sends the thread status enum as camelCase (`wontFix`), compare case-insensitively. */
+function isResolvedThreadStatus(status: string | undefined): boolean {
+    return !!status && RESOLVED_THREAD_STATUSES.includes(status.toLowerCase());
 }

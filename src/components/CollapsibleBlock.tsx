@@ -77,7 +77,7 @@ export function CollapsibleBlock(props: {
         <>
             <Header as="h3" className="collapsible-header">
                 <div className="flex dynamic-flex-wrap">
-                    <div className="flex w-full items-center">
+                    <div className="flex items-center collapsible-header-main">
                         {isLoading && (
                             <span>
                                 <Icon name="circle notched" loading />
@@ -125,7 +125,7 @@ export function CollapsibleBlock(props: {
                             )}
                         </span>
                     </div>
-                    <div className="flex-shrink-0">{rightBlock}</div>
+                    <div className="collapsible-header-side">{rightBlock}</div>
                 </div>
             </Header>
             {(isCollapseEnabled ? !isCollapsed : true) && children}

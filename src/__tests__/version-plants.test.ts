@@ -1,27 +1,25 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-    getMinorVersion,
-    getReleasePlant,
-    groupChangelogByPlant,
-    IReleasePlant,
-    RELEASE_PLANTS,
-} from "../helpers/VersionPlants";
+import { getMinorVersion, getReleasePlant, groupChangelogByPlant, RELEASE_PLANTS } from "../helpers/VersionPlants";
 
 describe("release plants", () => {
     it("names a release after its plant", () => {
         expect(getReleasePlant("1.0.0")).toEqual({ name: "Aglaonema", art: "./version-plants/aglaonema.svg" });
         expect(getReleasePlant("1.0")).toEqual({ name: "Aglaonema", art: "./version-plants/aglaonema.svg" });
+        expect(getReleasePlant("1.1.0")).toEqual({ name: "Begonia", art: "./version-plants/begonia.svg" });
+        expect(getReleasePlant("1.1")).toEqual({ name: "Begonia", art: "./version-plants/begonia.svg" });
     });
 
     it("keeps the name of the minor release across patches", () => {
         expect(getReleasePlant("1.0.1")?.name).toBe("Aglaonema");
         expect(getReleasePlant("1.0.15")?.name).toBe("Aglaonema");
+        expect(getReleasePlant("1.1.1")?.name).toBe("Begonia");
+        expect(getReleasePlant("1.1.15")?.name).toBe("Begonia");
     });
 
     it("has no plant for versions the map does not cover", () => {
-        expect(getReleasePlant("1.1.0")).toBeUndefined();
+        expect(getReleasePlant("1.2.0")).toBeUndefined();
         expect(getReleasePlant("0.8.15")).toBeUndefined();
         expect(getReleasePlant("2.0.0")).toBeUndefined();
         expect(getReleasePlant("")).toBeUndefined();
@@ -70,13 +68,8 @@ describe("changelog grouping by plant", () => {
         "",
     ].join("\n");
 
-    const begonia: IReleasePlant = { name: "Begonia", art: "./version-plants/begonia.svg" };
-
-    // stands in for the map of a future release, where 1.1 is Begonia
-    const resolvePlant = (version: string) => (version.startsWith("1.1.") ? begonia : getReleasePlant(version));
-
     it("puts the art above every run and the name on the release that started it", () => {
-        const groups = groupChangelogByPlant(changelog, resolvePlant);
+        const groups = groupChangelogByPlant(changelog);
 
         expect(groups.map((group) => group.plant?.name)).toEqual(["Begonia", "Aglaonema", undefined]);
         expect(groups[0].markdown).toContain("## 1.1.1\n");
@@ -86,20 +79,20 @@ describe("changelog grouping by plant", () => {
     });
 
     it("leaves releases without a plant unbranded", () => {
-        const groups = groupChangelogByPlant(changelog, resolvePlant);
+        const groups = groupChangelogByPlant(changelog);
 
         expect(groups[2].plant).toBeUndefined();
         expect(groups[2].markdown).toBe("## 0.8.15\n\n- old release\n");
     });
 
     it("keeps the notes of every release with its heading", () => {
-        const groups = groupChangelogByPlant(changelog, resolvePlant);
+        const groups = groupChangelogByPlant(changelog);
 
         expect(groups[1].markdown).toBe("## 1.0.1\n\n- aglaonema patch\n\n## 1.0.0 · Aglaonema\n\n- aglaonema\n");
     });
 
     it("names a single release group and puts the art above it", () => {
-        const groups = groupChangelogByPlant("## 1.0.0\n\n- first release of the name\n", resolvePlant);
+        const groups = groupChangelogByPlant("## 1.0.0\n\n- first release of the name\n");
 
         expect(groups).toHaveLength(1);
         expect(groups[0].plant?.name).toBe("Aglaonema");
@@ -107,7 +100,7 @@ describe("changelog grouping by plant", () => {
     });
 
     it("reads headings of a CRLF page like the shipped ones", () => {
-        const groups = groupChangelogByPlant("## 1.0.0\r\n\r\n- note\r\n", resolvePlant);
+        const groups = groupChangelogByPlant("## 1.0.0\r\n\r\n- note\r\n");
 
         expect(groups).toHaveLength(1);
         expect(groups[0].plant?.name).toBe("Aglaonema");
@@ -116,13 +109,13 @@ describe("changelog grouping by plant", () => {
 
     it("keeps a page without release headings in one unbranded group", () => {
         const page = "_Release notes are not available in English for now_\n";
-        const groups = groupChangelogByPlant(page, resolvePlant);
+        const groups = groupChangelogByPlant(page);
 
         expect(groups).toEqual([{ plant: undefined, markdown: page }]);
     });
 
     it("drops the empty block before the first heading", () => {
-        const groups = groupChangelogByPlant(changelog, resolvePlant);
+        const groups = groupChangelogByPlant(changelog);
 
         expect(groups[0].markdown.startsWith("## 1.1.1")).toBe(true);
     });

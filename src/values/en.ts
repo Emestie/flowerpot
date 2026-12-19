@@ -303,6 +303,22 @@ const en = {
     prMergeConflicts: "Conflict",
     groupPrFilter: "Team",
 
+    prIndicatorMerged: "merged",
+    prIndicatorActive: "in review",
+    prIndicatorRejected: "rejected",
+    prIndicatorAbandoned: "abandoned",
+    prIndicatorHint: "Pull requests attached to this work item",
+    prIndicatorMore: "and {count} more",
+
+    wiBranchHint: "Branches attached to this work item",
+    wiBranchMore: "and {count} more",
+
+    wiChildrenHint: "Child work items",
+    wiChildrenMore: "and {count} more",
+
+    wiTreeCollapseHint: "Collapse the sub-items",
+    wiTreeExpandHint: "Expand the sub-items",
+
     showPublicQueries: "Show shared queries",
 
     addQueryByUrl: "Add by URL",
@@ -314,6 +330,7 @@ const en = {
 
     enableIterationColors: "Use Iteration Path color coding",
     enableQueryColorCode: "Use color coding in query headers",
+    showWorkItemExtraInfo: "Show extra work item info (pull requests, child items)",
 
     expandCollapseAll: "Collapse/Expand all",
 

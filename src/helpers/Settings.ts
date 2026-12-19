@@ -83,6 +83,8 @@ export interface ISettings {
     prNotifications: string;
     enableIterationColors: boolean;
     enableQueryColorCode: boolean;
+    /** Gates the pull request marker and the children counter of a work item row/card. */
+    showWorkItemExtraInfo: boolean;
     collapsedBlocks: string[];
     openByIdLastCollection: string | undefined;
     openByIdLastAccountId: string | undefined;

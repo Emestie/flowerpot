@@ -3,9 +3,34 @@ import { s } from "../../values/Strings";
 
 export type Loader = ReturnType<typeof createLoader>;
 
+/** One network hiccup must not drop a block's whole load; see `fetchWithRetry`. */
+const NETWORK_RETRIES = 2;
+const NETWORK_RETRY_DELAY_MS = 250;
+
 /** Joins a base URL (with or without a trailing slash) and a relative path (with or without a leading slash). */
 function joinUrl(base: string, path: string) {
     return base.replace(/\/+$/, "") + "/" + path.replace(/^\/+/, "");
+}
+
+/**
+ * `fetch` that survives a connection-level failure.
+ *
+ * Chromium reports `net::ERR_HTTP_1_1_REQUIRED` for a request it sent over an HTTP/2 session
+ * to a server that only speaks HTTP/1.1 (this TFS does it under a burst of requests, mostly
+ * for the `workitemsbatch` POSTs). It marks the session unusable, but a request with a body
+ * is not retried on its own, so the same call succeeds a moment later. A retry is safe here:
+ * the only requests it repeats are reads, plus the state PATCH, which sets one value.
+ */
+async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+        try {
+            return await fetch(url, init);
+        } catch (e) {
+            if (attempt >= NETWORK_RETRIES) throw e;
+            console.warn(`[loader] network error, retrying (${attempt + 1}/${NETWORK_RETRIES}): ${url}`);
+            await new Promise((resolve) => setTimeout(resolve, NETWORK_RETRY_DELAY_MS * (attempt + 1)));
+        }
+    }
 }
 
 export function createLoader(params: IApiClientParams) {
@@ -24,7 +49,7 @@ export function createLoader(params: IApiClientParams) {
         //point to *.vssps.visualstudio.com service hosts) are used as-is
         const targetUrl = /^https?:\/\//i.test(url) ? url : joinUrl(_tfsPath, url);
 
-        const result = await fetch(targetUrl, {
+        const result = await fetchWithRetry(targetUrl, {
             method: options?.method || "GET",
             body: options?.body,
             headers: {

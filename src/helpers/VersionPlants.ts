@@ -12,6 +12,7 @@
  */
 export const RELEASE_PLANTS: Record<string, string> = {
     "1.0": "Aglaonema",
+    "1.1": "Begonia",
 };
 
 export interface IReleasePlant {
